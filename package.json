@@ -1,0 +1,34 @@
+{
+  "name": "chess-games-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static website with a chess player's games + scripts to add them from PGN and analyse them with Stockfish",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "init": "node scripts/tools.js init",
+    "add": "node scripts/add.js",
+    "import": "node scripts/import.js",
+    "analyze": "node scripts/analyze.js",
+    "game": "node scripts/edit.js",
+    "list": "node scripts/edit.js list",
+    "stats": "node scripts/stats.js",
+    "clock": "node scripts/clock.js",
+    "check": "node scripts/tools.js check",
+    "build": "node scripts/tools.js build",
+    "serve": "node scripts/tools.js serve"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "license": "MIT",
+  "keywords": [
+    "chess",
+    "pgn",
+    "stockfish",
+    "static-site",
+    "junior-chess"
+  ]
+}

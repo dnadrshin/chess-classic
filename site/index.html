@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Games</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --surface2: #0f3460;
+    --accent: #e94560;
+    --win: #4caf50;
+    --loss: #f44336;
+    --draw: #ff9800;
+    --text: #e0e0e0;
+    --text-muted: #9e9e9e;
+    --border: #2a2a4a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .king-icon { font-size: 48px; }
+
+  header h1 { font-size: 24px; font-weight: 700; }
+  header p  { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+
+  main { padding: 28px 32px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── Stats ─────────────────────────────────────────── */
+  .stats {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 24px;
+    min-width: 120px;
+    text-align: center;
+  }
+
+  .stat-card .num {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-card .lbl {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  .num.win   { color: var(--win); }
+  .num.loss  { color: var(--loss); }
+  .num.draw  { color: var(--draw); }
+  .num.total { color: var(--text); }
+
+  /* ── Filters ────────────────────────────────────────── */
+  .filters {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .filters label { color: var(--text-muted); font-size: 12px; }
+
+  .filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all .15s;
+  }
+
+  .filter-btn:hover,
+  .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .filter-btn.active { font-weight: 600; }
+
+  .filter-sep {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+    margin: 0 4px;
+  }
+
+  /* ── Table ──────────────────────────────────────────── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: var(--surface2);
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  thead th:hover { color: var(--text); }
+  thead th.sortable::after { content: ' ↕'; opacity: .3; }
+  thead th.asc::after  { content: ' ↑'; opacity: 1; }
+  thead th.desc::after { content: ' ↓'; opacity: 1; }
+
+  tbody tr { border-top: 1px solid var(--border); }
+
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+
+  tbody tr.hidden { display: none; }
+
+  td { padding: 11px 14px; vertical-align: middle; }
+
+  .date-cell   { white-space: nowrap; color: var(--text-muted); font-size: 13px; }
+  .format-cell { font-size: 12px; color: var(--text-muted); }
+
+  .result-badge {
+    display: inline-block;
+    border-radius: 5px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .03em;
+  }
+
+  .result-badge.win  { background: rgba(76,175,80,.18);  color: var(--win);  border: 1px solid rgba(76,175,80,.35); }
+  .result-badge.loss { background: rgba(244,67,54,.18);  color: var(--loss); border: 1px solid rgba(244,67,54,.35); }
+  .result-badge.draw { background: rgba(255,152,0,.18);  color: var(--draw); border: 1px solid rgba(255,152,0,.35); }
+
+  .type-badge {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 11px;
+    letter-spacing: .03em;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .type-badge.rapid  { color: #64b5f6; border-color: rgba(100,181,246,.4); }
+  .type-badge.simul  { color: #ce93d8; border-color: rgba(206,147,216,.4); }
+
+  .color-badge {
+    font-size: 16px;
+    vertical-align: middle;
+  }
+
+  .rating-cell { font-weight: 600; }
+  .profile-link, .profile-note {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .profile-link { text-decoration: none; border-bottom: 1px dotted currentColor; }
+  .profile-link:hover { color: var(--accent); }
+
+  .acc-cell { font-size: 13px; }
+  .acc-high  { color: var(--win); }
+  .acc-mid   { color: var(--draw); }
+  .acc-low   { color: var(--loss); }
+
+  .expand-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 4px;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all .15s;
+  }
+
+  .expand-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  .no-moves {
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: .5;
+  }
+
+  .moves-row { display: none; }
+  .moves-row.open { display: table-row; }
+
+  .moves-cell {
+    padding: 14px 16px;
+    background: rgba(0,0,0,.3);
+    border-top: none !important;
+  }
+
+  /* ── Chess Viewer ───────────────────────────────────── */
+  .viewer-context {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .viewer-layout {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  /* Eval bar */
+  .eval-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .eval-bar {
+    width: 14px;
+    height: 352px; /* 8 * 44px = board height */
+    background: #1a1a1a;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .eval-bar-fill {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    background: #eeeeee;
+    transition: height 0.25s ease;
+  }
+
+  .eval-bar-label {
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    color: var(--text-muted);
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-height: 60px;
+    overflow: hidden;
+  }
+
+  /* Board */
+  .viewer-board {
+    display: grid;
+    grid-template-columns: repeat(8, 44px);
+    grid-template-rows: repeat(8, 44px);
+    flex-shrink: 0;
+    border: 1px solid #555;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5);
+  }
+
+  .sq {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: default;
+    user-select: none;
+  }
+
+  .sq-light { background: #f0d9b5; }
+  .sq-dark  { background: #b58863; }
+
+  .sq-last.sq-light { background: #cdd26a; }
+  .sq-last.sq-dark  { background: #aaa23a; }
+
+  .sq-rank {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    font-family: sans-serif;
+  }
+  .sq-light .sq-rank { color: #b58863; }
+  .sq-dark  .sq-rank { color: #f0d9b5; }
+
+  .sq-file {
+    position: absolute;
+    bottom: 2px;
+    right: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    font-family: sans-serif;
+  }
+  .sq-light .sq-file { color: #b58863; }
+  .sq-dark  .sq-file { color: #f0d9b5; }
+
+  .pc {
+    width: 88%;
+    height: 88%;
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.6));
+  }
+
+  /* Notation panel */
+  .notation-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .nav-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .nav-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 4px;
+    padding: 5px 11px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: border-color .15s;
+    line-height: 1;
+  }
+  .nav-btn:hover { border-color: var(--accent); }
+
+  .fen-btn, .pgn-btn, .lichess-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 4px;
+    padding: 5px 9px;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all .15s;
+    line-height: 1;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .fen-btn { margin-left: auto; }
+  .fen-btn:hover, .pgn-btn:hover, .lichess-btn:hover { border-color: var(--accent); color: var(--text); }
+  .fen-btn.copied, .pgn-btn.copied { border-color: var(--win); color: var(--win); }
+
+  .move-counter {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: 6px;
+    flex: 1;
+  }
+
+  .eval-score {
+    font-size: 13px;
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    min-width: 48px;
+    text-align: right;
+  }
+  .eval-score.white  { color: #e8e8e8; }
+  .eval-score.black  { color: #b58863; }
+  .eval-score.equal  { color: var(--text-muted); }
+
+  /* Sparkline */
+  .eval-graph {
+    width: 100%;
+    height: 120px;
+    border-radius: 4px;
+    overflow: hidden;
+    display: block;
+    cursor: crosshair;
+  }
+  .eval-graph-wrap { display: none; }
+  .eval-graph-wrap.visible { display: block; }
+
+  .notation-moves {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 2;
+    color: #b0c4de;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .move-num {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-right: 1px;
+    user-select: none;
+  }
+
+  .hm {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background .1s;
+    margin-right: 2px;
+  }
+  .hm:hover { background: rgba(255,255,255,.1); }
+  .hm.active {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 3px;
+  }
+
+  /* Responsive */
+  /* ── Horizontal eval bar (mobile only) ─────────────── */
+  .eval-bar-h {
+    display: none;
+    height: 8px;
+    background: #1a1a1a;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .eval-bar-h-fill {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    background: #eeeeee;
+    width: 50%;
+    transition: width 0.25s ease;
+  }
+
+  /* ── Mobile ─────────────────────────────────────────── */
+  @media (max-width: 700px) {
+    main    { padding: 12px; }
+    header  { padding: 14px 16px; gap: 12px; }
+    .king-icon { font-size: 36px; }
+    header h1  { font-size: 20px; }
+
+    /* Table: horizontal scroll instead of overflow */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* Stats: two per row on small screens */
+    .stat-card { min-width: 80px; padding: 12px 14px; }
+    .stat-card .num { font-size: 26px; }
+
+    /* Filters: smaller buttons */
+    .filter-btn { padding: 5px 10px; font-size: 12px; }
+
+    .hide-mobile { display: none; }
+
+    /* ── Viewer layout: stack vertically ── */
+    .moves-cell { padding: 10px 12px; overflow: hidden; }
+
+    .viewer-layout {
+      flex-direction: column;
+      gap: 8px;
+      /* Cap width to viewport minus paddings (main 12px×2, moves-cell 12px×2) */
+      width: calc(100vw - 48px);
+      max-width: calc(100vw - 48px);
+    }
+
+    /* Hide vertical eval bar, show horizontal */
+    .eval-bar-wrap { display: none !important; }
+    .eval-bar-h    { display: block; }
+
+    /* Board: fluid width, always a perfect square */
+    .viewer-board {
+      flex-shrink: 1;
+      width: 100%;
+      max-width: 100%;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      aspect-ratio: 1;
+    }
+
+    /* Coordinate labels scale with square size */
+    .sq-rank { font-size: clamp(6px, 2vw, 9px); }
+    .sq-file { font-size: clamp(6px, 2vw, 9px); }
+
+    /* Shorter graph, compact notation */
+    .eval-graph     { height: 70px; }
+    .notation-moves { max-height: 160px; }
+
+    /* Nav row: wrap on very small screens */
+    .nav-row { flex-wrap: wrap; row-gap: 4px; }
+    .move-counter { order: 10; width: 100%; margin: 0; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="king-icon">♚</div>
+  <div>
+    <h1 id="site-title">Games</h1>
+    <p id="site-subtitle"></p>
+  </div>
+</header>
+
+<main>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="num total" id="cnt-total">0</div>
+      <div class="lbl">Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="num win" id="cnt-win">0</div>
+      <div class="lbl">Wins</div>
+    </div>
+    <div class="stat-card">
+      <div class="num loss" id="cnt-loss">0</div>
+      <div class="lbl">Losses</div>
+    </div>
+    <div class="stat-card">
+      <div class="num draw" id="cnt-draw">0</div>
+      <div class="lbl">Draws</div>
+    </div>
+    <div class="stat-card">
+      <div class="num total" id="cnt-score">—</div>
+      <div class="lbl">Score %</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <span style="color:var(--text-muted);font-size:12px;margin-right:4px">Type:</span>
+    <button class="filter-btn active" data-filter="type" data-val="all">All</button>
+    <button class="filter-btn" data-filter="type" data-val="classic">Classic</button>
+    <button class="filter-btn" data-filter="type" data-val="rapid">Rapid</button>
+    <button class="filter-btn" data-filter="type" data-val="blitz">Blitz</button>
+    <button class="filter-btn" data-filter="type" data-val="simul">Simul</button>
+
+    <div class="filter-sep"></div>
+
+    <span style="color:var(--text-muted);font-size:12px;margin-right:4px">Result:</span>
+    <button class="filter-btn active" data-filter="result" data-val="all">All</button>
+    <button class="filter-btn" data-filter="result" data-val="win">Win</button>
+    <button class="filter-btn" data-filter="result" data-val="loss">Loss</button>
+    <button class="filter-btn" data-filter="result" data-val="draw">Draw</button>
+
+    <div class="filter-sep"></div>
+
+    <span style="color:var(--text-muted);font-size:12px;margin-right:4px">Color:</span>
+    <button class="filter-btn active" data-filter="color" data-val="all">All</button>
+    <button class="filter-btn" data-filter="color" data-val="white">White</button>
+    <button class="filter-btn" data-filter="color" data-val="black">Black</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table id="games-table">
+      <thead>
+        <tr>
+          <th class="sortable" data-col="date">Date</th>
+          <th class="sortable" data-col="result">Result</th>
+          <th class="sortable hide-mobile" data-col="color">Color</th>
+          <th class="sortable" data-col="rating">Opponent</th>
+          <th class="sortable" data-col="acc">Accuracy</th>
+          <th class="hide-mobile">Format</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<script src="config.js"></script>
+<script src="games.js"></script>
+<script src="chess-browser.js"></script>
+<script>
+const CFG = window.SITE_CONFIG || { player: { name: 'Player', shortName: 'Player' }, site: {}, nationalRating: {} };
+const games = window.GAMES || [];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+(function header() {
+  const title = CFG.site.title || CFG.player.name;
+  document.title = title;
+  document.getElementById('site-title').textContent = title;
+  const last = games.reduce((m, g) => (g.date > m ? g.date : m), '');
+  const sub = [CFG.site.subtitle, last ? 'Last game: ' + last : ''].filter(Boolean).join(' · ');
+  const links = [];
+  if (CFG.player.fideId) links.push(`<a class="profile-link" href="https://ratings.fide.com/profile/${encodeURIComponent(CFG.player.fideId)}" target="_blank" rel="noopener">FIDE ↗</a>`);
+  if (CFG.player.nationalId && CFG.nationalRating.profileUrl) links.push(`<a class="profile-link" href="${esc(CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(CFG.player.nationalId)))}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'National')} ↗</a>`);
+  document.getElementById('site-subtitle').innerHTML = esc(sub) + (links.length ? ' ' + links.join(' ') : '');
+})();
+
+// ── Eval helpers ─────────────────────────────────────
+function evalToBarPct(cp) {
+  if (cp >= 9000)  return 100;
+  if (cp <= -9000) return 0;
+  return Math.max(3, Math.min(97, 50 + 50 * Math.tanh(cp / 600)));
+}
+
+function evalToText(cp) {
+  if (cp >= 9000)  return 'M' + Math.ceil((10000 - cp) / 2);
+  if (cp <= -9000) return '-M' + Math.ceil((10000 + cp) / 2);
+  const pawns = Math.abs(cp / 100).toFixed(1);
+  return (cp >= 0 ? '+' : '-') + pawns;
+}
+
+function updateEval(viewerEl, cp, flipped) {
+  const fill   = viewerEl.querySelector('.eval-bar-fill');
+  const fillH  = viewerEl.querySelector('.eval-bar-h-fill');
+  const label  = viewerEl.querySelector('.eval-bar-label');
+  const score  = viewerEl.querySelector('.eval-score');
+
+  const pct  = evalToBarPct(cp);
+  const text = evalToText(cp);
+
+  // The white (fill) side must sit on whichever edge white occupies on the
+  // board. Board not flipped → white at bottom; flipped → white at top.
+  if (fill) {
+    fill.style.height = pct + '%';
+    fill.style.top    = flipped ? '0'    : 'auto';
+    fill.style.bottom = flipped ? 'auto' : '0';
+  }
+  if (fillH) {
+    fillH.style.width = pct + '%';
+    fillH.style.left  = flipped ? 'auto' : '0';
+    fillH.style.right = flipped ? '0'    : 'auto';
+  }
+  if (label) label.textContent  = text;
+  if (score) {
+    score.textContent = text;
+    score.className = 'eval-score ' + (cp > 30 ? 'white' : cp < -30 ? 'black' : 'equal');
+  }
+}
+
+// ── Sparkline ─────────────────────────────────────────
+function updateSparkline(svgEl, evals, evalIdx) {
+  // Use real pixel dimensions so circles aren't distorted
+  const bbox = svgEl.getBoundingClientRect();
+  const W = Math.round(bbox.width)  || 400;
+  const H = Math.round(bbox.height) || 120;
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const mid = H / 2;
+  const n   = evals.length;
+
+  // tanh scale: no hard clipping, large values smoothly approach edges
+  // Divisor 350 → 1 pawn (100cp) ≈ 28% of half-height, 3 pawns ≈ 66%
+  function cpToY(cp) {
+    if (cp >= 9000)  return 2;
+    if (cp <= -9000) return H - 2;
+    return mid - Math.tanh(cp / 350) * (mid - 3);
+  }
+
+  // Gridlines at ±1, ±2, ±3 pawns
+  const grids = [-300, -200, -100, 100, 200, 300].map(cp => {
+    const y = cpToY(cp).toFixed(1);
+    const op = Math.abs(cp) === 100 ? '0.14' : '0.08';
+    return `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-width="1" opacity="${op}"/>`;
+  }).join('');
+
+  const pts     = evals.map((cp, i) => [n <= 1 ? 0 : (i / (n - 1)) * W, cpToY(cp)]);
+  const ptStr   = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const polyPts = `0,${mid} ${ptStr} ${W},${mid}`;
+
+  const uid  = svgEl.dataset.uid || (svgEl.dataset.uid = Math.random().toString(36).slice(2));
+  const curX = (n > 1 ? (evalIdx / (n - 1)) * W : 0).toFixed(1);
+  const [dotX, dotY] = pts[Math.min(evalIdx, pts.length - 1)] || [0, mid];
+
+  svgEl.innerHTML = `
+    <defs>
+      <clipPath id="cu-${uid}"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath>
+      <clipPath id="cd-${uid}"><rect x="0" y="${mid}" width="${W}" height="${mid}"/></clipPath>
+    </defs>
+    <rect width="${W}" height="${H}" fill="#0c0c18"/>
+    ${grids}
+    <polygon points="${polyPts}" clip-path="url(#cu-${uid})" fill="rgba(236,210,170,0.78)"/>
+    <polygon points="${polyPts}" clip-path="url(#cd-${uid})" fill="rgba(8,8,18,0.92)"/>
+    <line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+    <polyline points="${ptStr}" fill="none" stroke="rgba(190,155,100,0.6)" stroke-width="1.5" stroke-linejoin="round"/>
+    <line x1="${curX}" y1="0" x2="${curX}" y2="${H}" stroke="#e94560" stroke-width="1.5" opacity="0.9"/>
+    <circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="4" fill="#e94560" stroke="#0c0c18" stroke-width="1.5"/>
+  `;
+}
+
+// ── Piece image map (CBurnett SVG set) ────────────────
+const PIECE_IMG = {
+  K:'pieces/wK.svg', Q:'pieces/wQ.svg', R:'pieces/wR.svg',
+  B:'pieces/wB.svg', N:'pieces/wN.svg', P:'pieces/wP.svg',
+  k:'pieces/bK.svg', q:'pieces/bQ.svg', r:'pieces/bR.svg',
+  b:'pieces/bB.svg', n:'pieces/bN.svg', p:'pieces/bP.svg',
+};
+
+// ── Board rendering ───────────────────────────────────
+function renderBoard(boardEl, fen, flipped, lastMove) {
+  const pos = fen.split(' ')[0];
+  const ranks = pos.split('/');
+
+  // Parse FEN placement into 8x8: [0][0]=a8, [7][7]=h1
+  const grid = ranks.map(r => {
+    const row = [];
+    for (const c of r) {
+      if (c >= '1' && c <= '8') row.push(...Array(+c).fill(null));
+      else row.push(c);
+    }
+    return row;
+  });
+
+  boardEl.innerHTML = '';
+
+  for (let di = 0; di < 8; di++) {
+    for (let dj = 0; dj < 8; dj++) {
+      const ri = flipped ? 7 - di : di;  // rank index in grid (0=rank8)
+      const fi = flipped ? 7 - dj : dj;  // file index (0=a)
+
+      const rankNum    = 8 - ri;
+      const fileLetter = String.fromCharCode(97 + fi);
+      const sqName     = fileLetter + rankNum;
+      const piece      = grid[ri][fi];
+      const isLight    = (ri + fi) % 2 === 0;
+      const isLast     = lastMove && (sqName === lastMove.from || sqName === lastMove.to);
+
+      const sq = document.createElement('div');
+      sq.className = `sq ${isLight ? 'sq-light' : 'sq-dark'}${isLast ? ' sq-last' : ''}`;
+
+      // Rank label on leftmost display column
+      if (dj === 0) {
+        const lbl = document.createElement('span');
+        lbl.className = 'sq-rank';
+        lbl.textContent = rankNum;
+        sq.appendChild(lbl);
+      }
+      // File label on bottom display row
+      if (di === 7) {
+        const lbl = document.createElement('span');
+        lbl.className = 'sq-file';
+        lbl.textContent = fileLetter;
+        sq.appendChild(lbl);
+      }
+
+      if (piece) {
+        const img = document.createElement('img');
+        img.className = 'pc';
+        img.src = PIECE_IMG[piece];
+        img.alt = piece;
+        sq.appendChild(img);
+      }
+
+      boardEl.appendChild(sq);
+    }
+  }
+}
+
+// ── Viewer init ───────────────────────────────────────
+function initViewer(viewerEl, g) {
+  const chess = new Chess();
+
+  // Try to parse moves as PGN
+  let ok = false;
+  const attempts = [g.moves, g.moves + ' *', '1. ' + g.moves, '1. ' + g.moves + ' *'];
+  for (const pgn of attempts) {
+    try { chess.loadPgn(pgn); ok = true; break; } catch (e) { /* try next */ }
+  }
+
+  if (!ok) {
+    viewerEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px">Failed to parse notation</div>';
+    return;
+  }
+
+  // PGN headers. Elo = FIDE (the PGN standard); the national rating goes to its own tag (e.g. WhiteKNSB).
+  const natTag = (CFG.nationalRating.label || '').replace(/[^A-Za-z]/g, '') || null;
+  const me  = { name: CFG.player.name, fide: g.myFide ?? null, nat: g.myRating ?? null };
+  const opp = { name: g.oppName || '?', fide: g.oppFide ?? null, nat: g.opp ?? null, fideId: g.oppFideId ?? null };
+  // If no separate FIDE number is given, treat the rating as Elo.
+  if (me.fide == null && !natTag) { me.fide = me.nat; me.nat = null; }
+  if (opp.fide == null && !natTag) { opp.fide = opp.nat; opp.nat = null; }
+  const white = g.color === 'white' ? me : opp;
+  const black = g.color === 'white' ? opp : me;
+  chess.setHeader('White', white.name);
+  chess.setHeader('Black', black.name);
+  if (white.fide != null) chess.setHeader('WhiteElo', String(white.fide));
+  if (black.fide != null) chess.setHeader('BlackElo', String(black.fide));
+  if (natTag && white.nat != null) chess.setHeader('White' + natTag, String(white.nat));
+  if (natTag && black.nat != null) chess.setHeader('Black' + natTag, String(black.nat));
+  if (white.fideId != null) chess.setHeader('WhiteFideId', String(white.fideId));
+  if (black.fideId != null) chess.setHeader('BlackFideId', String(black.fideId));
+  const pgnResult = g.result === 'draw'
+    ? '1/2-1/2'
+    : (g.result === 'win') === (g.color === 'white') ? '1-0' : '0-1';
+  chess.setHeader('Result', pgnResult);
+  if (g.event) chess.setHeader('Event', g.event);
+  if (g.round != null) chess.setHeader('Round', String(g.round));
+  // fmt "90+30" → "5400+30"; "90+30+30" (extra 30 min after move 40) → "40/5400+30:1800+30"
+  const tc = (g.fmt || '').match(/^(\d+(?:\.\d+)?)\+(\d+)(?:\+(\d+))?$/);
+  if (tc) {
+    chess.setHeader('TimeControl', tc[3]
+      ? `40/${Math.round(tc[1] * 60)}+${tc[2]}:${tc[3] * 60}+${tc[2]}`
+      : `${Math.round(tc[1] * 60)}+${tc[2]}`);
+  }
+  if (g.date) chess.setHeader('Date', g.date.replace(/^~/, '').replace(/-/g, '.'));
+
+  const history = chess.history({ verbose: true });
+  if (!history.length) {
+    viewerEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px">Game is empty</div>';
+    return;
+  }
+
+  // Precompute FEN after every half-move
+  const c = new Chess();
+  const fens = [c.fen()];
+  for (const m of history) { c.move(m); fens.push(c.fen()); }
+
+  const flipped  = g.color === 'black';
+  const evals    = Array.isArray(g.evals) && g.evals.length === fens.length ? g.evals : null;
+  let cur = -1;
+
+  const boardEl   = viewerEl.querySelector('.viewer-board');
+  const movesEl   = viewerEl.querySelector('.notation-moves');
+  const counterEl = viewerEl.querySelector('.move-counter');
+  const svgEl     = viewerEl.querySelector('.eval-graph');
+  const graphWrap = viewerEl.querySelector('.eval-graph-wrap');
+
+  // Show eval UI only when data is available
+  if (evals) {
+    viewerEl.querySelector('.eval-bar-wrap').style.display = '';
+    graphWrap.classList.add('visible');
+  } else {
+    viewerEl.querySelector('.eval-bar-wrap').style.display = 'none';
+  }
+
+  // Build notation
+  let html = '';
+  for (let i = 0; i < history.length; i++) {
+    if (i % 2 === 0) html += `<span class="move-num">${Math.floor(i / 2) + 1}.</span>`;
+    html += `<span class="hm" data-mi="${i}">${history[i].san}</span>`;
+    if (i % 2 === 1) html += ' ';
+  }
+  movesEl.innerHTML = html;
+
+  // Sparkline: click to jump to position
+  if (evals && svgEl) {
+    svgEl.addEventListener('click', e => {
+      const rect = svgEl.getBoundingClientRect();
+      const ratio = (e.clientX - rect.left) / rect.width;
+      const idx = Math.round(ratio * (evals.length - 1)) - 1; // -1 = start
+      goto(Math.max(-1, Math.min(history.length - 1, idx)));
+    });
+  }
+
+  function goto(n) {
+    cur = Math.max(-1, Math.min(history.length - 1, n));
+    const lastMove = cur >= 0 ? { from: history[cur].from, to: history[cur].to } : null;
+    renderBoard(boardEl, fens[cur + 1], flipped, lastMove);
+    movesEl.querySelectorAll('.hm').forEach(el => {
+      el.classList.toggle('active', +el.dataset.mi === cur);
+    });
+    const active = movesEl.querySelector('.hm.active');
+    if (active) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    counterEl.textContent = cur === -1
+      ? 'Start'
+      : `Move ${Math.floor(cur / 2) + 1}${cur % 2 === 0 ? '.' : '...'}  (${cur + 1}/${history.length})`;
+
+    if (evals) {
+      const cp = evals[cur + 1];
+      updateEval(viewerEl, cp, flipped);
+      updateSparkline(svgEl, evals, cur + 1);
+    }
+    updateFenButtons(fens[cur + 1]);
+  }
+
+  // Click on move token
+  movesEl.addEventListener('click', e => {
+    const hm = e.target.closest('.hm');
+    if (hm) goto(+hm.dataset.mi);
+  });
+
+  // Nav buttons
+  viewerEl.querySelector('[data-action="start"]').addEventListener('click', () => goto(-1));
+  viewerEl.querySelector('[data-action="prev"]').addEventListener('click', () => goto(cur - 1));
+  viewerEl.querySelector('[data-action="next"]').addEventListener('click', () => goto(cur + 1));
+  viewerEl.querySelector('[data-action="end"]').addEventListener('click', () => goto(history.length - 1));
+
+  // Copy FEN button
+  const fenBtn       = viewerEl.querySelector('.fen-btn');
+  const pgnBtn       = viewerEl.querySelector('.pgn-btn');
+  const lichessBtn   = viewerEl.querySelector('.lichess-btn');
+  const editorBtn    = viewerEl.querySelector('.lichess-editor-btn');
+  let fenTimer, pgnTimer;
+
+  function updateFenButtons(fen) {
+    const fenSlug = fen.replace(/ /g, '_');
+    lichessBtn.href = 'https://lichess.org/analysis/' + fenSlug;
+    editorBtn.href  = 'https://lichess.org/editor/'   + fenSlug;
+  }
+
+  fenBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(fens[cur + 1]).then(() => {
+      fenBtn.textContent = 'copied';
+      fenBtn.classList.add('copied');
+      clearTimeout(fenTimer);
+      fenTimer = setTimeout(() => {
+        fenBtn.textContent = 'FEN';
+        fenBtn.classList.remove('copied');
+      }, 1500);
+    });
+  });
+
+  pgnBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(chess.pgn()).then(() => {
+      pgnBtn.textContent = 'copied';
+      pgnBtn.classList.add('copied');
+      clearTimeout(pgnTimer);
+      pgnTimer = setTimeout(() => {
+        pgnBtn.textContent = 'PGN';
+        pgnBtn.classList.remove('copied');
+      }, 1500);
+    });
+  });
+
+  // Arrow key navigation when viewer is focused
+  viewerEl.setAttribute('tabindex', '0');
+  viewerEl.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); goto(cur - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); goto(cur + 1); }
+    if (e.key === 'Home')       { e.preventDefault(); goto(-1); }
+    if (e.key === 'End')        { e.preventDefault(); goto(history.length - 1); }
+  });
+
+  goto(-1);
+}
+
+// ── Render rows ───────────────────────────────────────
+const tbody = document.getElementById('tbody');
+
+function accClass(v) {
+  if (v === null || v === undefined) return '';
+  if (v >= 95) return 'acc-high';
+  if (v >= 85) return 'acc-mid';
+  return 'acc-low';
+}
+
+function resultLabel(r) {
+  return { win: 'Win', loss: 'Loss', draw: 'Draw' }[r];
+}
+
+function typeLabel(t) {
+  return { classic: '', rapid: 'Rapid', blitz: 'Blitz', simul: 'Simul' }[t] || t;
+}
+
+// Opponent profile links (only when the id is known).
+function oppLinks(g) {
+  const parts = [];
+  if (g.oppFideId != null) {
+    const t = g.oppFide != null && g.oppFide !== g.opp ? `${g.oppFide} FIDE` : 'FIDE';
+    parts.push(`<a class="profile-link" href="https://ratings.fide.com/profile/${encodeURIComponent(g.oppFideId)}" target="_blank" rel="noopener" title="FIDE profile">${t} ↗</a>`);
+  } else if (g.oppFide != null && g.oppFide !== g.opp) {
+    parts.push(`<span class="profile-note">${g.oppFide} FIDE</span>`);
+  }
+  if (g.oppNationalId != null && CFG.nationalRating.profileUrl) {
+    const url = CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(g.oppNationalId));
+    parts.push(`<a class="profile-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'profile')} ↗</a>`);
+  }
+  if (g.url) parts.push(`<a class="profile-link" href="${esc(g.url)}" target="_blank" rel="noopener" title="Original game">game ↗</a>`);
+  return parts.length ? ` ${parts.join(' ')}` : '';
+}
+
+function oppLabel(g) {
+  const r = g.opp ?? g.oppFide;
+  if (r != null && g.oppName) return `${r} (${esc(g.oppName)})`;
+  return r != null ? String(r) : esc(g.oppName || '—');
+}
+
+// The player's own rating at the time of the game — second line under the opponent
+function myRating(g) {
+  const parts = [];
+  const nat = CFG.nationalRating.label;
+  if (g.myRating != null) parts.push(`${g.myRating}${nat ? ' ' + esc(nat) : ''}`);
+  if (g.myFide != null && g.myFide !== g.myRating) parts.push(`${g.myFide} FIDE`);
+  if (!parts.length) return '';
+  return `<div style="font-size:11px;font-weight:400;color:var(--text-muted);margin-top:2px">${esc(CFG.player.shortName || CFG.player.name)}: ${parts.join(' / ')}</div>`;
+}
+
+function accText(g) {
+  if (g.acc == null) return '—';
+  return `${g.acc}%` + (g.oppAcc != null ? ` <span style="color:var(--text-muted);font-size:11px">(opp. ${g.oppAcc}%)</span>` : '');
+}
+
+function renderRows(list) {
+  tbody.innerHTML = '';
+  list.forEach((g, i) => {
+    const colorIcon  = g.color === 'white' ? '♔' : '♚';
+    const colorTitle = g.color === 'white' ? 'White' : 'Black';
+    const typeBadge  = g.type !== 'classic'
+      ? `<span class="type-badge ${g.type}">${typeLabel(g.type)}</span> `
+      : '';
+    const eventText = esc(g.event ? g.event + (g.round != null ? `, R${g.round}` : '') : '');
+    const tournamentLabel = eventText
+      ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${eventText}</div>`
+      : '';
+
+    const movesBtn = g.moves
+      ? `<button class="expand-btn" data-idx="${i}">moves</button>`
+      : `<span class="no-moves">no record</span>`;
+
+    const tr = document.createElement('tr');
+    tr.dataset.result = g.result;
+    tr.dataset.color  = g.color;
+    tr.dataset.type   = g.type;
+    tr.innerHTML = `
+      <td class="date-cell">${g.date}</td>
+      <td>${typeBadge}<span class="result-badge ${g.result}">${resultLabel(g.result)}</span>${tournamentLabel}</td>
+      <td class="hide-mobile" title="${colorTitle}"><span class="color-badge">${colorIcon}</span> ${colorTitle}</td>
+      <td class="rating-cell">${oppLabel(g)}${oppLinks(g)}${myRating(g)}</td>
+      <td class="acc-cell ${accClass(g.acc)}">${accText(g)}</td>
+      <td class="format-cell hide-mobile">${esc(g.fmt || '')}</td>
+      <td>${movesBtn}</td>
+    `;
+    tbody.appendChild(tr);
+
+    if (g.moves) {
+      const mr = document.createElement('tr');
+      mr.className = 'moves-row';
+      mr.dataset.result = g.result;
+      mr.dataset.color  = g.color;
+      mr.dataset.type   = g.type;
+      mr.innerHTML = `<td class="moves-cell" colspan="7">
+        <div class="viewer-context">${esc(g.summary || g.opening || '')}</div>
+        <div class="viewer-layout">
+          <div class="eval-bar-wrap">
+            <div class="eval-bar"><div class="eval-bar-fill" style="height:50%"></div></div>
+            <div class="eval-bar-label">0.0</div>
+          </div>
+          <div class="eval-bar-h"><div class="eval-bar-h-fill"></div></div>
+          <div class="viewer-board"></div>
+          <div class="notation-wrap">
+            <div class="nav-row">
+              <button class="nav-btn" data-action="start" title="To start">|◀</button>
+              <button class="nav-btn" data-action="prev"  title="Back">◀</button>
+              <button class="nav-btn" data-action="next"  title="Forward">▶</button>
+              <button class="nav-btn" data-action="end"   title="To end">▶|</button>
+              <span class="move-counter">Start</span>
+              <span class="eval-score equal"></span>
+              <button class="fen-btn" title="Copy FEN">FEN</button>
+              <button class="pgn-btn" title="Copy PGN">PGN</button>
+              <a class="lichess-btn" href="#" target="_blank" rel="noopener" title="Open in Lichess Analysis">🔍 Analysis</a>
+              <a class="lichess-btn lichess-editor-btn" href="#" target="_blank" rel="noopener" title="Play vs Stockfish">⚔&#xFE0E; Editor</a>
+            </div>
+            <div class="eval-graph-wrap">
+              <svg class="eval-graph"></svg>
+            </div>
+            <div class="notation-moves"></div>
+          </div>
+        </div>
+      </td>`;
+      tbody.appendChild(mr);
+    }
+  });
+}
+
+// Sort games newest-first initially
+let currentList = [...games].sort((a, b) =>
+  (b.date || '') < (a.date || '') ? -1 : (b.date || '') > (a.date || '') ? 1 : (b.round ?? 0) - (a.round ?? 0)
+);
+
+renderRows(currentList);
+
+// ── Expand/collapse viewer ────────────────────────────
+tbody.addEventListener('click', e => {
+  const btn = e.target.closest('.expand-btn');
+  if (!btn) return;
+  const tr   = btn.closest('tr');
+  const next = tr.nextElementSibling;
+  if (!next || !next.classList.contains('moves-row')) return;
+
+  const open = next.classList.toggle('open');
+  btn.textContent = open ? 'hide' : 'moves';
+
+  if (open && !next.dataset.initialized) {
+    const idx = +btn.dataset.idx;
+    const g   = currentList[idx];
+    // The viewer-layout div acts as viewerEl
+    const layoutEl = next.querySelector('.viewer-layout');
+    initViewer(layoutEl, g);
+    next.dataset.initialized = '1';
+  }
+
+  if (open) {
+    // Focus viewer for keyboard nav
+    const layout = next.querySelector('.viewer-layout');
+    if (layout) layout.focus();
+  }
+});
+
+// ── Filters ──────────────────────────────────────────
+let activeType   = 'all';
+let activeResult = 'all';
+let activeColor  = 'all';
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.filter;
+    document.querySelectorAll(`.filter-btn[data-filter="${group}"]`)
+      .forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    if (group === 'type')   activeType   = btn.dataset.val;
+    if (group === 'result') activeResult = btn.dataset.val;
+    if (group === 'color')  activeColor  = btn.dataset.val;
+
+    applyFilters();
+  });
+});
+
+function applyFilters() {
+  let wins = 0, losses = 0, draws = 0;
+  document.querySelectorAll('#tbody tr[data-result]').forEach(tr => {
+    const r = tr.dataset.result;
+    const c = tr.dataset.color;
+    const t = tr.dataset.type;
+    const show =
+      (activeType   === 'all' || activeType   === t) &&
+      (activeResult === 'all' || activeResult === r) &&
+      (activeColor  === 'all' || activeColor  === c);
+    tr.classList.toggle('hidden', !show);
+    if (show && !tr.classList.contains('moves-row')) {
+      if (r === 'win')  wins++;
+      if (r === 'loss') losses++;
+      if (r === 'draw') draws++;
+    }
+  });
+  const total = wins + losses + draws;
+  document.getElementById('cnt-total').textContent = total;
+  document.getElementById('cnt-win').textContent   = wins;
+  document.getElementById('cnt-loss').textContent  = losses;
+  document.getElementById('cnt-draw').textContent  = draws;
+  const score = total ? Math.round((wins + draws * 0.5) / total * 100) : 0;
+  document.getElementById('cnt-score').textContent = total ? score + '%' : '—';
+}
+
+applyFilters();
+
+// ── Sorting ──────────────────────────────────────────
+let sortCol = 'date', sortDir = 'desc';
+
+document.querySelectorAll('thead th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else { sortCol = col; sortDir = 'asc'; }
+
+    document.querySelectorAll('thead th').forEach(h => h.classList.remove('asc','desc'));
+    th.classList.add(sortDir);
+
+    currentList = [...games].sort((a, b) => {
+      let va, vb;
+      if (col === 'date')   { va = a.date || ''; vb = b.date || ''; }
+      if (col === 'result') { va = a.result; vb = b.result; }
+      if (col === 'color')  { va = a.color;  vb = b.color; }
+      if (col === 'rating') { va = a.opp ?? a.oppFide ?? -1; vb = b.opp ?? b.oppFide ?? -1; }
+      if (col === 'acc')    { va = a.acc ?? -1; vb = b.acc ?? -1; }
+      if (va < vb) return sortDir === 'asc' ? -1 : 1;
+      if (va > vb) return sortDir === 'asc' ?  1 : -1;
+      return 0;
+    });
+    renderRows(currentList);
+    applyFilters();
+  });
+});
+
+// init sort indicator
+document.querySelector('thead th[data-col="date"]').classList.add('desc');
+</script>
+</body>
+</html>

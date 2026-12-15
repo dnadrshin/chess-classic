@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+# Private notes stay local by default (forks are usually public). Remove these lines to version them.
+analysis/*
+!analysis/README.md
+!analysis/templates/

@@ -1,0 +1,145 @@
+# chess-games-site
+
+A static website with all of a (junior) chess player's games, plus command-line scripts to add games from PGN,
+analyse them with Stockfish and get statistics. Built by a chess parent to follow a child's progress;
+works for any player.
+
+**The site:** a sortable, filterable table of games (type, result, colour) with score and accuracy for both sides.
+Each game opens a board with move navigation, an evaluation bar and graph, a short factual summary
+(opening, key moments with the better move, endgame type), and buttons to copy PGN/FEN or open the position on Lichess.
+No build step, no framework — plain HTML + JS, hostable anywhere (GitHub Pages workflow included).
+
+**The scripts:** add games (PGN file, stdin, manual entry, Lichess / chess.com import), engine analysis,
+editing, statistics (score vs rating expectation, colours, time controls, openings, quality by game phase,
+clock usage), and a data checker.
+
+The repository ships with demo data (3 games + 1 without moves) so you can see it working right away.
+
+## Requirements
+
+- **Node.js 18+**
+- **Stockfish** — macOS: `brew install stockfish`, Debian/Ubuntu: `sudo apt install stockfish`,
+  Windows: download from stockfishchess.org and set `stockfish.path` in `config.json`
+  (or the `STOCKFISH_PATH` environment variable).
+
+```sh
+npm install
+npm run serve            # http://localhost:8080 — the demo
+npm test                 # unit tests (no Stockfish needed)
+```
+
+## Getting started
+
+```sh
+npm run init -- "Jane Doe" --clear-demo     # creates config.json and removes the demo games
+```
+
+Then edit `config.json`:
+
+| field | purpose |
+|---|---|
+| `player.pgnNames` | how the player's name appears in PGN files (`"Doe, Jane"`, `"Doe"`, online nicknames) — used to detect the colour |
+| `player.fideId`, `player.nationalId` | profile links in the site header |
+| `player.chesscom`, `player.lichess` | usernames for `npm run import` |
+| `nationalRating.label`, `.profileUrl` | national rating federation, e.g. `"ECF"` and `"https://…/players/{id}"` (`{id}` is replaced) |
+| `summaryLang` | language of game summaries: `"en"` or `"ru"` |
+| `stockfish.depth` | analysis depth (18 ≈ 5–10 s per game; 22 is more precise and several times slower) |
+
+## Commands
+
+```sh
+# add
+npm run add -- tournament.pgn                          # every game in the file
+npm run add -- r5.pgn --event "Spring Open 2026" --round 5
+pbpaste | npm run add -- -                             # PGN from the clipboard (macOS)
+npm run add -- --manual --date 2026-12-01 --color white --result win \
+     --opp-name "Smith, John" --opp 1850 --fmt 90+30 --event "League" --round 3   # no moves recorded
+npm run import -- --lichess USER --max 30 --type rapid
+npm run import -- --chesscom USER --month 2026-11 --type rapid
+
+# analyse
+npm run analyze                      # games not analysed yet
+npm run analyze -- --id 12           # one game again
+npm run analyze -- --summary-only --all   # rebuild summaries from stored evals (e.g. after changing summaryLang)
+npm run stats                        # results vs rating, colour, time control, openings, phases, clock
+npm run stats -- --type classic --since 2026-01-01 --md analysis/stats.md
+npm run clock -- 12                  # time usage in one game (if the PGN had [%clk])
+
+# edit
+npm run list                         # list games
+npm run game -- 12                   # show one game
+npm run game -- 12 myRating=1800 opp=1850 event="Spring Open 2026" round=4
+npm run game -- 12 --delete
+npm run check                        # validate data/games.json
+npm run build                        # regenerate site/games.js and site/config.js
+```
+
+Every command that changes data regenerates the site files, so after `add` / `analyze` / `game` you only need to
+commit and push.
+
+### What the numbers mean
+
+- **Accuracy** — the [Lichess per-move formula](https://lichess.org/page/accuracy), averaged over moves.
+  It will not match Lichess/chess.com exactly: different depth and averaging.
+- **W−We** (in `stats`) — points scored minus points expected from ratings (Elo formula), per game.
+  Positive means playing above rating. Only games with both `myRating` and `opp` count, and both must be on
+  **the same scale** (both FIDE or both national).
+- **Key moment** — a move that lost ≥10 points of winning chance while the game was still open, or ≥2 pawns
+  while the evaluation was within ±4; at most five per game.
+- **Phases** — the opening/middlegame boundary is a port of Lichess's Divider; the endgame starts with ≤6 pieces
+  (≤4 if queens are on), so "queen + two rooks each" is not called an endgame.
+
+## Publishing (GitHub Pages)
+
+1. Push the repository to GitHub (branch `main`).
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Each push to `main` deploys the `site/` folder (`.github/workflows/pages.yml`).
+
+Any static host works (Netlify, Cloudflare Pages, your own server): only `site/` is needed.
+
+## Privacy: what gets published
+
+- **Everything in `data/games.json` is published** (it becomes `site/games.js`). Keep it to facts about the games.
+- Reviews, training plans and notes about the child or opponents belong in `analysis/`. That folder is
+  **git-ignored** (except its README and templates), so private notes don't end up in a public fork.
+- Remember that the PGN of a child's games plus name and rating IDs is personal data — consider whether the
+  site should be public, and whether opponents (often minors too) should be listed by full name.
+
+## Using it with Claude Code
+
+`CLAUDE.md` explains the project to [Claude Code](https://claude.com/claude-code), and `.claude/commands/` adds:
+
+| command | what it does |
+|---|---|
+| `/add-game <file or PGN>` | add, fill in missing ratings/round, analyse |
+| `/analyze-new` | analyse new games, write reviews to `analysis/`, update training priorities |
+| `/review-game <id>` | in-depth review of one game |
+| `/stats` | statistics report with careful conclusions |
+| `/import-online lichess <user>` | import online games |
+
+## Layout
+
+```
+config.example.json   settings template (config.json — your copy, created by npm run init)
+data/games.json       all games — the single source of truth
+data/openings/        Lichess opening names
+data/demo.pgn         the demo games as PGN
+site/                 the website; games.js and config.js are generated — don't edit by hand
+scripts/              add, import, analyze, edit, stats, clock, tools (build/check/serve/init)
+scripts/lib/          PGN parsing, Stockfish wrapper, phases, openings, accuracy and summaries
+test/                 unit tests (node --test)
+analysis/             private notes (git-ignored)
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm test` and `npm run check` before submitting.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party parts:
+
+- `site/chess-browser.js` — browser build of [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause).
+- `site/pieces/` — cburnett piece set by Colin M.L. Burnett ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)), as used by Lichess.
+- `data/openings/` — [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
+- `scripts/lib/phases.js` — port of Divider from [lichess-org/scalachess](https://github.com/lichess-org/scalachess) (MIT).

@@ -1,0 +1,26 @@
+{
+  "player": {
+    "name": "Demo Player",
+    "shortName": "Demo",
+    "pgnNames": ["Demo Player", "Player, Demo"],
+    "fideId": null,
+    "nationalId": null,
+    "chesscom": "",
+    "lichess": ""
+  },
+  "site": {
+    "title": "All Games",
+    "subtitle": "Tournament games with engine analysis"
+  },
+  "nationalRating": {
+    "label": "",
+    "profileUrl": ""
+  },
+  "summaryLang": "en",
+  "stockfish": {
+    "path": "stockfish",
+    "depth": 18,
+    "threads": 4,
+    "hashMb": 256
+  }
+}
