@@ -9,7 +9,7 @@ Each game opens a board with move navigation, an evaluation bar and graph, a sho
 (opening, key moments with the better move, endgame type), and buttons to copy PGN/FEN or open the position on Lichess.
 No build step, no framework — plain HTML + JS, hostable anywhere (GitHub Pages workflow included).
 
-**The scripts:** add games (PGN file, stdin, manual entry, Lichess / chess.com import), engine analysis,
+**The scripts:** add games (PGN file, stdin, manual entry, Lichess / chess.com import, tournament broadcasts from Lichess and LiveChessCloud with clocks), engine analysis,
 editing, statistics (score vs rating expectation, colours, time controls, openings, quality by game phase,
 clock usage), and a data checker.
 
@@ -57,6 +57,9 @@ npm run add -- --manual --date 2026-12-01 --color white --result win \
      --opp-name "Smith, John" --opp 1850 --fmt 90+30 --event "League" --round 3   # no moves recorded
 npm run import -- --lichess USER --max 30 --type rapid
 npm run import -- --chesscom USER --month 2026-11 --type rapid
+npm run import -- --broadcast https://lichess.org/broadcast/<tour>/<round>/<id> --fmt 90+30   # one round, or a tournament link for all rounds
+npm run import -- --lcc https://view.livechesscloud.com/#<uuid> --round 5 --fmt 90+30         # LiveChessCloud: every board is broadcast
+npm run add -- friendly.pgn --unrated                  # unrated game: kept out of "score vs rating"
 
 # analyse
 npm run analyze                      # games not analysed yet

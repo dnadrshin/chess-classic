@@ -159,6 +159,7 @@
 
   .date-cell   { white-space: nowrap; color: var(--text-muted); font-size: 13px; }
   .format-cell { font-size: 12px; color: var(--text-muted); }
+  .format-cell .unrated { font-size: 11px; font-style: italic; }
 
   .result-badge {
     display: inline-block;
@@ -1156,7 +1157,7 @@ function renderRows(list) {
       <td class="hide-mobile" title="${colorTitle}"><span class="color-badge">${colorIcon}</span> ${colorTitle}</td>
       <td class="rating-cell">${oppLabel(g)}${oppLinks(g)}${myRating(g)}</td>
       <td class="acc-cell ${accClass(g.acc)}">${accText(g)}</td>
-      <td class="format-cell hide-mobile">${esc(g.fmt || '')}</td>
+      <td class="format-cell hide-mobile">${esc(g.fmt || '')}${g.rated === false ? '<div class="unrated" title="Not rated: not counted in rating statistics">unrated</div>' : ''}</td>
       <td>${movesBtn}</td>
     `;
     tbody.appendChild(tr);

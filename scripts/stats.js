@@ -9,7 +9,8 @@
 //   npm run stats -- --md analysis/stats.md    also write the report as Markdown
 //
 // Expected score uses the Elo formula on myRating vs opp, so both must be on the same scale
-// (both FIDE or both national). Games without both ratings are left out of that column.
+// (both FIDE or both national). Games without both ratings, and unrated games (rated: false),
+// are left out of that column.
 const fs = require("fs");
 const { parse } = require("./lib/args");
 const store = require("./lib/store");
@@ -29,7 +30,8 @@ if (a.event) games = games.filter(g => (g.event || "").toLowerCase().includes(St
 const out = [];
 const line = (s = "") => out.push(s);
 const pts = g => (g.result === "win" ? 1 : g.result === "draw" ? 0.5 : 0);
-const expected = g => (g.myRating && g.opp ? 1 / (1 + Math.pow(10, (g.opp - g.myRating) / 400)) : null);
+// Unrated games (rated: false) count in results and openings, but not in W−We: nothing was at stake rating-wise.
+const expected = g => (g.rated !== false && g.myRating && g.opp ? 1 / (1 + Math.pow(10, (g.opp - g.myRating) / 400)) : null);
 const pct = x => (x == null ? "—" : Math.round(x * 100) + "%");
 const sign = x => (x == null ? "—" : (x >= 0 ? "+" : "") + x.toFixed(2));
 
@@ -61,12 +63,14 @@ const groupBy = (list, key) => {
 line(`# ${cfg.player.name} — statistics`);
 line(`\n${games.length} games` + (a.type ? `, type ${a.type}` : "") + (a.since ? `, since ${a.since}` : "") + (a.until ? `, until ${a.until}` : "") + ".");
 line("W−We: points scored minus points expected from ratings (Elo formula), per game. Positive = played above rating.");
+const unrated = games.filter(g => g.rated === false).length;
+if (unrated) line(`${unrated} unrated game(s) (rated: false) are counted in results but not in W−We.`);
 
 table("Overall", [["all", games]]);
 table("By type", groupBy(games, g => g.type));
 table("By colour", groupBy(games, g => g.color));
 table("By time control", groupBy(games, g => g.fmt));
-table("By opponent rating (relative)", groupBy(games.filter(g => g.myRating && g.opp), g => {
+table("By opponent rating (relative)", groupBy(games.filter(g => g.rated !== false && g.myRating && g.opp), g => {
   const d = g.opp - g.myRating;
   return d <= -200 ? "a: −200 and lower" : d <= -50 ? "b: −199…−50" : d < 50 ? "c: ±49" : d < 200 ? "d: +50…+199" : "e: +200 and higher";
 }).sort((x, y) => x[0].localeCompare(y[0])));

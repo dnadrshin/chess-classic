@@ -84,3 +84,42 @@ test("phases: a short game stays in the opening", () => {
   assert.strictEqual(d.openingPlies, d.plies);
   assert.strictEqual(d.endgamePly, null);
 });
+
+const bc = require("../scripts/lib/broadcast");
+
+test("parseLichessBroadcast tells a round from a tournament", () => {
+  assert.deepStrictEqual(bc.parseLichessBroadcast("https://lichess.org/broadcast/some-open-2026/round-3/gj0yta0r/u5rUesRK"), { roundId: "gj0yta0r" });
+  assert.deepStrictEqual(bc.parseLichessBroadcast("https://lichess.org/broadcast/some-open-2026/round-3/gj0yta0r"), { roundId: "gj0yta0r" });
+  assert.deepStrictEqual(bc.parseLichessBroadcast("https://lichess.org/broadcast/some-open-2026/cowaqJSc"), { tourId: "cowaqJSc" });
+  assert.deepStrictEqual(bc.parseLichessBroadcast("cowaqJSc"), { id: "cowaqJSc" });
+  assert.strictEqual(bc.parseLichessBroadcast("https://example.com/x"), null);
+});
+
+test("parseLcc extracts the tournament uuid", () => {
+  assert.strictEqual(bc.parseLcc("https://view.livechesscloud.com/#3F7AB8F7-b59f-46ab-85ee-07941a27f65b"), "3f7ab8f7-b59f-46ab-85ee-07941a27f65b");
+  assert.strictEqual(bc.parseLcc("nothing"), null);
+});
+
+test("lccToPgn builds a PGN with clocks that the importer reads", () => {
+  const text = bc.lccToPgn({
+    t: { name: "Summer Open 2026", location: "Utrecht", timecontrol: null },
+    round: 2, board: 1,
+    day: { date: "2026-06-16", pairings: [{ white: { fname: "Jane", lname: "Doe", fideid: 123 }, black: { fname: "Jaap", mname: "van der", lname: "Tuuk" }, result: "0-1" }] },
+    game: { moves: ["e4 5410+20", "e5 5395+35", "Nf3 5380+60"] },
+  });
+  assert.match(text, /\[Black "Tuuk, Jaap van der"\]/);
+  const r = imp.fromPgn(text, {}, cfg);
+  assert.strictEqual(r.game.color, "white");
+  assert.strictEqual(r.game.result, "loss");
+  assert.strictEqual(r.game.event, "Summer Open 2026");
+  assert.strictEqual(r.game.round, 2);
+  assert.deepStrictEqual(r.game.clocks, [5410, 5395, 5380]);
+});
+
+test("casual and Rated \"false\" games become rated: false", () => {
+  const casual = PGN.replace('[Event "Spring Open"]', '[Event "Casual Rapid game"]');
+  assert.strictEqual(imp.fromPgn(casual, {}, cfg).game.rated, false);
+  assert.strictEqual(imp.fromPgn('[Rated "false"]\n' + PGN, {}, cfg).game.rated, false);
+  assert.strictEqual(imp.fromPgn(PGN, { rated: false }, cfg).game.rated, false);
+  assert.ok(!("rated" in imp.fromPgn(PGN, {}, cfg).game));
+});

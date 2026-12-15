@@ -8,7 +8,7 @@ const SITE_DIR = path.join(ROOT, "site");
 
 // Field order in the saved file (anything else goes after, alphabetically).
 const ORDER = [
-  "id", "date", "type", "fmt", "event", "round", "color", "result",
+  "id", "date", "type", "fmt", "rated", "event", "round", "color", "result",
   "oppName", "opp", "oppFide", "oppFideId", "oppNationalId", "myRating", "myFide",
   "acc", "oppAcc", "opening", "eco", "openingPlies", "endgamePly", "summary",
   "source", "url", "moves", "clocks", "evals",

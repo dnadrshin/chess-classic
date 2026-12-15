@@ -22,6 +22,7 @@ analysis/              PRIVATE notes: reviews, recommendations, stats — never 
 | `npm run add -- file.pgn [--event … --type …]` | add games from PGN (one or many); `-` reads stdin |
 | `npm run add -- --manual --date … --color … --result … --opp-name … --opp …` | game without moves |
 | `npm run import -- --lichess USER` / `--chesscom USER --month YYYY-MM` | online games (with clocks) |
+| `npm run import -- --broadcast LINK` / `--lcc LINK [--round N] [--fmt 90+30]` | the player's games from a Lichess broadcast (round or tournament link) or LiveChessCloud, with clocks |
 | `npm run analyze` | Stockfish: evals, accuracy, opening, phases, key moments, summary |
 | `npm run list` / `npm run game -- ID [key=value …] [--delete]` | list, show, edit, delete |
 | `npm run stats [-- --type classic --since … --md analysis/stats.md]` | statistics |
@@ -39,6 +40,7 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
   "date": "2026-03-14",        // YYYY-MM-DD
   "type": "classic",           // classic | rapid | blitz | simul
   "fmt": "90+30",              // minutes+increment; "90+30+30" = +30 min after move 40
+  "rated": false,              // only for unrated games (absent = rated): kept out of W−We in stats
   "event": "Club championship 2026", "round": 4,
   "color": "white", "result": "win",           // result from the PLAYER's side
   "oppName": "Smith, John", "opp": 1850,       // opponent's main rating (same scale as myRating!)
@@ -52,7 +54,8 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
 
 ## Workflow when the user brings new games
 
-1. `npm run add -- <pgn>` (or `--manual` if there are no moves). If the player's side is not detected, add the
+1. `npm run add -- <pgn>` (or `--manual` if there are no moves). If the event was broadcast, prefer
+   `npm run import -- --broadcast <lichess link>` or `--lcc <livechesscloud link>`: those PGNs carry clocks. If the player's side is not detected, add the
    spelling to `player.pgnNames` in config.json or pass `--color`.
 2. Check and complete the record following **`docs/adding-games.md`**: colour/result against official pairings,
    event name with season, time control from the organiser, ratings from the list in force on the game's month

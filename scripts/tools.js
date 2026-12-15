@@ -29,6 +29,7 @@ if (cmd === "build") {
     if (!["white", "black"].includes(g.color)) warn(g, `color "${g.color}"`);
     if (!["win", "loss", "draw"].includes(g.result)) warn(g, `result "${g.result}"`);
     if (!["classic", "rapid", "blitz", "simul"].includes(g.type)) warn(g, `type "${g.type}"`);
+    if ("rated" in g && g.rated !== false) warn(g, `rated should be false or absent (absent = rated), not ${JSON.stringify(g.rated)}`);
     if (g.moves) {
       const r = parseMoves(g.moves);
       if (r.error) warn(g, r.error);

@@ -14,8 +14,10 @@ a wrong one silently skews `npm run stats` and sends readers to the wrong person
 - [ ] **Date** — the day the game was played (`YYYY-MM-DD`), not the date the PGN was exported.
 - [ ] **Moves** — if the PGN stops early (scoresheet not kept in time trouble), keep what there is; `npm run add`
       reports where parsing stopped. Don't reconstruct moves from memory.
-- [ ] **Clock times** — if a broadcast PGN has `[%clk]`, add that PGN rather than a bare one: the site then shows
-      time usage.
+- [ ] **Clock times** — if the event was broadcast, import from the broadcast rather than a bare PGN: the site then
+      shows time usage. `npm run import -- --broadcast <lichess.org/broadcast link>` (Lichess usually shows only the
+      top boards) or `--lcc <view.livechesscloud.com link>` (LiveChessCloud shows every board). Both import only the
+      player's games; pass `--round N` and `--fmt 90+30`.
 
 ## 2. Event
 
@@ -27,6 +29,10 @@ a wrong one silently skews `npm run stats` and sends readers to the wrong person
       often wrong. Format: `90+30` (minutes + seconds increment), `90+30+30` (extra 30 min after move 40).
 - [ ] **Type** — `classic`, `rapid`, `blitz` is derived from the time control; override with `--type` if the
       event's official category differs.
+- [ ] **Rated or not** — a friendly, a training game or a round the regulations declare unrated: add with `--unrated`
+      (or `npm run game -- <id> rated=false`). The game stays in results and openings but not in W−We, where it
+      would count as if rating points had been at stake. Casual Lichess games and unrated chess.com games get this
+      automatically.
 
 ## 3. Ratings — at the time of the game
 

@@ -4,6 +4,7 @@
 //   npm run game -- 12                               show game #12 (without the long arrays)
 //   npm run game -- 12 opp=1850 oppName="Smith, John" event="Open 2026" round=3
 //   npm run game -- 12 oppFide=null                  remove a field
+//   npm run game -- 12 rated=false                   unrated game: left out of W−We (rated=true puts it back)
 //   npm run game -- 12 --delete                      delete the game
 //   npm run game -- list [--last 20]                 short list of games
 //
@@ -18,7 +19,7 @@ if (!argv.length || argv[0] === "list") {
   const n = li >= 0 ? +argv[li + 1] : 30;
   for (const g of games.slice(0, n)) {
     console.log(`#${String(g.id).padEnd(4)} ${g.date || "?"}  ${(g.type || "").padEnd(7)} ${(g.color || "").padEnd(5)} ${(g.result || "").padEnd(4)}  ` +
-      `${(g.oppName || "?").slice(0, 24).padEnd(24)} ${String(g.opp ?? "").padEnd(5)} ${g.acc != null ? g.acc + "%" : "  — "}  ${g.event || ""}${g.round != null ? " R" + g.round : ""}`);
+      `${(g.oppName || "?").slice(0, 24).padEnd(24)} ${String(g.opp ?? "").padEnd(5)} ${g.acc != null ? g.acc + "%" : "  — "}  ${g.event || ""}${g.round != null ? " R" + g.round : ""}${g.rated === false ? "  (unrated)" : ""}`);
   }
   console.log(`(${games.length} games total)`);
   process.exit(0);
@@ -48,7 +49,7 @@ for (const s of sets) {
   const k = s.slice(0, i), v = s.slice(i + 1);
   if (k === "id") { console.error("id cannot be changed"); process.exit(1); }
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(k) || ["__proto__", "constructor", "prototype"].includes(k)) { console.error(`bad field name "${k}"`); process.exit(1); }
-  if (v === "null" || v === "") delete g[k];
+  if (v === "null" || v === "" || (k === "rated" && v === "true")) delete g[k];
   else if (/^-?\d+(\.\d+)?$/.test(v) && k !== "date") g[k] = +v;
   else if (v === "true" || v === "false") g[k] = v === "true";
   else g[k] = v;

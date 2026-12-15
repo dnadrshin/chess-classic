@@ -58,7 +58,7 @@ function fromPgn(text, opts = {}, cfg = loadConfig()) {
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : (opts.date || date.replace(/-\?\?/g, "") || null),
     type: opts.type || typeFromFmt(fmt),
     fmt,
-    event: opts.event || (h.Event && !/^(\?|Casual|Rated|Live Chess)/i.test(h.Event) ? h.Event : null) || null,
+    event: opts.event || h.BroadcastName || (h.Event && !/^(\?|Casual|Rated|Live Chess)/i.test(h.Event) ? h.Event : null) || null,
     round: opts.round ?? (h.Round && /^\d+/.test(h.Round) ? parseInt(h.Round, 10) : null),
     color,
     result,
@@ -72,6 +72,8 @@ function fromPgn(text, opts = {}, cfg = loadConfig()) {
   };
   if (h.WhiteFideId || h.BlackFideId) game.oppFideId = intOrNull(white ? h.BlackFideId : h.WhiteFideId);
   if (opts.oppFide) game.oppFide = opts.oppFide;
+  // Unrated games (casual online games, friendlies, unrated rounds) stay out of the W−We statistics.
+  if (opts.rated === false || /^casual\b/i.test(h.Event || "") || /^(false|0|no)$/i.test(h.Rated || "")) game.rated = false;
   if (clocks) game.clocks = clocks;
   for (const k of Object.keys(game)) if (game[k] === null && !["acc", "opp", "moves"].includes(k)) delete game[k];
   return { game, warning: error };

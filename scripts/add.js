@@ -9,14 +9,15 @@
 //                                           a game without moves (only the result is known)
 //
 // Options for PGN: --color white|black (if the player's name is not in the PGN), --type classic|rapid|blitz,
-// --event, --round, --fmt, --opp-fide N, --source "where it came from".
+// --event, --round, --fmt, --opp-fide N, --source "where it came from",
+// --unrated (not rated by any federation: friendly, unrated round — kept out of W−We in stats).
 // After adding: npm run analyze
 const fs = require("fs");
 const { parse, num } = require("./lib/args");
 const store = require("./lib/store");
 const { addPgnText, typeFromFmt } = require("./lib/importer");
 
-const a = parse(process.argv.slice(2), ["manual"]);
+const a = parse(process.argv.slice(2), ["manual", "unrated"]);
 const games = store.loadGames();
 
 if (a.manual) {
@@ -30,6 +31,7 @@ if (a.manual) {
   };
   if (a.oppFide) g.oppFide = num(a.oppFide);
   if (a.myRating) g.myRating = num(a.myRating);
+  if (a.unrated) g.rated = false;
   for (const k of Object.keys(g)) if (g[k] === null && !["acc", "opp", "moves"].includes(k)) delete g[k];
   games.push(g);
   store.saveGames(games);
@@ -41,7 +43,7 @@ const file = a._[0];
 if (!file) { console.error("usage: npm run add -- <file.pgn | -> [--event ...]  or  npm run add -- --manual ..."); process.exit(1); }
 const text = file === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(file, "utf8");
 const opts = { color: a.color, type: a.type, event: a.event, round: num(a.round), fmt: a.fmt, result: a.result,
-  oppFide: num(a.oppFide), source: a.source };
+  oppFide: num(a.oppFide), source: a.source, rated: a.unrated ? false : undefined };
 const { added, skipped } = addPgnText(games, text, opts, store.nextId(games));
 for (const s of skipped) console.log("  skip: " + s);
 if (!added.length) { console.log("nothing added"); process.exit(0); }
