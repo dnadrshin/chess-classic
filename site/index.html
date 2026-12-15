@@ -159,6 +159,9 @@
 
   .date-cell   { white-space: nowrap; color: var(--text-muted); font-size: 13px; }
   .format-cell { font-size: 12px; color: var(--text-muted); }
+  #site-meta { margin-left: auto; text-align: right; font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+  #site-meta a { color: inherit; }
+  @media (max-width: 640px) { header { flex-wrap: wrap; } #site-meta { margin-left: 0; text-align: left; width: 100%; } }
   .format-cell .unrated { font-size: 11px; font-style: italic; }
 
   .result-badge {
@@ -564,6 +567,7 @@
     <h1 id="site-title">Games</h1>
     <p id="site-subtitle"></p>
   </div>
+  <div id="site-meta" hidden></div>
 </header>
 
 <main>
@@ -657,6 +661,16 @@ const oneOf = (v, allowed, def) => (allowed.includes(v) ? v : def);
   if (CFG.player.fideId) links.push(`<a class="profile-link" href="https://ratings.fide.com/profile/${encodeURIComponent(CFG.player.fideId)}" target="_blank" rel="noopener">FIDE ↗</a>`);
   if (CFG.player.nationalId && safeUrl(CFG.nationalRating.profileUrl)) links.push(`<a class="profile-link" href="${safeUrl(CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(CFG.player.nationalId)))}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'National')} ↗</a>`);
   document.getElementById('site-subtitle').innerHTML = esc(sub) + (links.length ? ' ' + links.join(' ') : '');
+
+  // Top right of the header: when the list of games last changed and the version of the code.
+  const b = CFG.build || {};
+  const when = b.updated && !isNaN(Date.parse(b.updated))
+    ? new Date(b.updated).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const ver = /^[\w.+-]{1,40}$/.test(b.version || '') ? ' ' + (/^v?\d/.test(b.version) ? 'v' + b.version.replace(/^v/, '') : b.version) : '';
+  const app = `<a href="https://github.com/dnadrshin/chess-classic" target="_blank" rel="noopener">chess-classic</a>${esc(ver)}`;
+  const meta = document.getElementById('site-meta');
+  meta.innerHTML = (when ? '<div>Games updated ' + esc(when) + '</div>' : '') + '<div>' + app + '</div>';
+  meta.hidden = false;
 })();
 
 // ── Eval helpers ─────────────────────────────────────
