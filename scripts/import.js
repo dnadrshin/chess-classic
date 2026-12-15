@@ -82,6 +82,7 @@ async function lcc(input) {
   const base = `https://${meta.host}/get/${uuid}`;
   const t = await get(`${base}/tournament.json`, "json");
   if (t.timecontrol) console.log(`time control announced by the broadcast: ${t.timecontrol}`);
+  if (Array.isArray(t.eboards)) console.log(`electronic boards: ${t.eboards.length} (games on other boards are not broadcast)`);
   const rounds = a.round ? [+a.round] : t.rounds.map((_, i) => i + 1);
   const out = [];
   for (const r of rounds) {
@@ -91,6 +92,8 @@ async function lcc(input) {
       const p = day.pairings[i];
       if (!isPlayer(bc.lccName(p.white), cfg) && !isPlayer(bc.lccName(p.black), cfg)) continue;
       const game = await get(`${base}/round-${r}/game-${i + 1}.json`, "json");
+      // boards without an e-board come back empty ("NOTPLAYED", no moves): nothing to import
+      if (!game.moves || !game.moves.length) { console.log(`  R${r} board ${i + 1}: no moves in the broadcast (${game.result || "?"}; not an electronic board?)`); continue; }
       out.push(bc.lccToPgn({ t, round: r, day, board: i + 1, game }));
     }
   }
@@ -105,11 +108,11 @@ async function lcc(input) {
     if (!list.length) { console.log(`${source}: no games of ${cfg.player.name} found (names tried: ${cfg.player.pgnNames.join("; ")})`); return; }
     const games = store.loadGames({ forWrite: true });
     const opts = { source, fmt: a.fmt, type: a.type, event: a.event };
-    const { added, skipped } = addPgnText(games, list.join("\n\n"), opts, store.nextId(games));
+    const { added, skipped, clocked } = addPgnText(games, list.join("\n\n"), opts, store.nextId(games));
     for (const s of skipped.filter(s => !s.endsWith("already in the database"))) console.log("  skip: " + s);
-    if (added.length) store.saveGames(games.concat(added));
+    if (added.length || clocked.length) store.saveGames(games.concat(added));
     for (const g of added) console.log(`added #${g.id}: ${g.date} R${g.round ?? "?"} ${g.color} ${g.result} vs ${g.oppName || "?"}${g.opp ? ` (${g.opp})` : ""}${g.clocks ? ", with clocks" : ""}`);
-    console.log(`${source}: ${list.length} game(s) found, ${added.length} added, ${list.length - added.length} skipped.`);
+    console.log(`${source}: ${list.length} game(s) found, ${added.length} added, ${clocked.length} got clocks, ${list.length - added.length - clocked.length} skipped.`);
     if (added.length) {
       if (added.some(g => !g.fmt)) console.log("No time control in the broadcast — set it: npm run game -- <id> fmt=90+30 type=classic");
       console.log("Ratings in a broadcast are usually FIDE: check myRating/opp (docs/adding-games.md). Next: npm run analyze");
@@ -130,10 +133,10 @@ async function lcc(input) {
     return !a.type || a.type === t;
   });
   const games = store.loadGames({ forWrite: true });
-  const { added, skipped } = addPgnText(games, wanted.join("\n\n"), { source }, store.nextId(games));
+  const { added, skipped, clocked } = addPgnText(games, wanted.join("\n\n"), { source }, store.nextId(games));
   for (const s of skipped.filter(s => !s.endsWith("already in the database"))) console.log("  skip: " + s);
   const dup = skipped.filter(s => s.endsWith("already in the database")).length;
-  if (added.length) store.saveGames(games.concat(added));
-  console.log(`${source}: ${wanted.length} game(s) fetched, ${added.length} added, ${dup} already there.`);
+  if (added.length || clocked.length) store.saveGames(games.concat(added));
+  console.log(`${source}: ${wanted.length} game(s) fetched, ${added.length} added, ${dup} already there${clocked.length ? ` (${clocked.length} of them got clocks)` : ""}.`);
   if (added.length) console.log("Next: npm run analyze");
 })().catch(e => { console.error(e.message || e); process.exit(1); });

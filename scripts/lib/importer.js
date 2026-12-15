@@ -84,21 +84,32 @@ function sameGame(a, b) {
   return a.date === b.date && a.color === b.color && (a.moves || "") === (b.moves || "") && (a.moves || a.oppName === b.oppName);
 }
 
-// Adds PGN text (one or many games). Returns { added: [games], skipped: [msgs] }.
-function addPgnText(games, text, opts, nextId) {
-  const added = [], skipped = [];
+// Adds PGN text (one or many games). Returns { added: [games], skipped: [msgs], clocked: [games] }.
+// A game already in the database without clocks gets them from a PGN with the same moves
+// (typical: added from a scoresheet first, a broadcast with [%clk] found later). Such games are
+// changed in place in `games` and listed in `clocked`; the caller saves when added or clocked is non-empty.
+function addPgnText(games, text, opts, nextId, cfg) {
+  const added = [], skipped = [], clocked = [];
   let id = nextId;
   for (const one of pgn.splitGames(text)) {
     const h = pgn.headers(one);
     const label = `${h.Date || "?"} ${h.White || "?"} – ${h.Black || "?"}`;
-    const { game, error, warning } = fromPgn(one, opts);
+    const { game, error, warning } = fromPgn(one, opts, cfg);
     if (error) { skipped.push(`${label}: ${error}`); continue; }
     if (warning) skipped.push(`${label}: warning — ${warning} (kept the moves before it)`);
-    if (games.concat(added).some(g => sameGame(g, game))) { skipped.push(`${label}: already in the database`); continue; }
+    const dup = games.concat(added).find(g => sameGame(g, game));
+    if (dup) {
+      if (game.clocks && !dup.clocks && dup.moves && dup.moves === game.moves) {
+        dup.clocks = game.clocks;
+        clocked.push(dup);
+        skipped.push(`${label}: already in the database — clocks added to #${dup.id}`);
+      } else skipped.push(`${label}: already in the database`);
+      continue;
+    }
     game.id = id++;
     added.push(game);
   }
-  return { added, skipped };
+  return { added, skipped, clocked };
 }
 
 module.exports = { fromPgn, addPgnText, fmtFromTimeControl, typeFromFmt, isPlayer };

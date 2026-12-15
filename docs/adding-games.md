@@ -16,8 +16,9 @@ a wrong one silently skews `npm run stats` and sends readers to the wrong person
       reports where parsing stopped. Don't reconstruct moves from memory.
 - [ ] **Clock times** — if the event was broadcast, import from the broadcast rather than a bare PGN: the site then
       shows time usage. `npm run import -- --broadcast <lichess.org/broadcast link>` (Lichess usually shows only the
-      top boards) or `--lcc <view.livechesscloud.com link>` (LiveChessCloud shows every board). Both import only the
-      player's games; pass `--round N` and `--fmt 90+30`.
+      top boards) or `--lcc <view.livechesscloud.com link>` (LiveChessCloud shows every electronic board). Both import
+      only the player's games; pass `--round N` and `--fmt 90+30`. Already added the game from a scoresheet? Import
+      anyway — see [Clock times](#clock-times) below.
 
 ## 2. Event
 
@@ -81,3 +82,34 @@ Then commit and push: the site updates on the next deploy.
 Everything in `data/games.json` is published. Facts about the game belong there; opinions, plans, notes about people
 belong in `analysis/` (git-ignored). Opponents are real people, often minors — think about whether their full names
 should be public on your site.
+
+## Clock times
+
+**Where they live.** `clocks` in the game record: seconds left after every half-move, `null` where the source has
+no time for that move. They come only from `[%clk]` comments in a PGN (`add`, `import`); never type them by hand.
+The site draws a clock graph under the eval graph when `clocks` is present; on a `null` the line keeps the last
+known value. `npm run clock -- ID` prints time left by move and the longest thinks.
+
+**Adding clocks to a game that is already in the database.** Run the same `add` / `import` with the PGN that has
+`[%clk]`. A game with the same date, colour and moves and no clocks yet gets them in place (`clocks added to #ID`);
+nothing is duplicated. If the moves differ (scoresheet cut off in time trouble, a slip in notation), the import adds
+a second game instead: delete one (`npm run game -- ID --delete`) after copying over what you need.
+
+**Where to find a broadcast for an older event** (in this order):
+1. The organiser's website — links to the live boards often stay on the home page or a "games" page for years,
+   including previous editions.
+2. Lichess broadcast search: `https://lichess.org/api/broadcast/search?q=<words>` — try the English and the local
+   name of the event. A Lichess broadcast can be a partial relay of a LiveChessCloud one (fewer boards, no clocks):
+   if both exist, check both.
+3. LiveChessCloud — `view.livechesscloud.com/#<uuid>`; `npm run import -- --lcc <link>` takes all rounds.
+
+**What a broadcast does not have.**
+- Only electronic boards are broadcast — usually the first 10–12. `import --lcc` prints how many there were;
+  games on other boards come back empty and are skipped (`no moves in the broadcast`). Those rounds stay without clocks.
+- Single moves without time: LiveChessCloud then sends only the time spent (`"Be7 +286"`) — the importer leaves
+  that move `null` rather than inventing a value. A clock reset on the very last move (time jumps back up after the
+  game) is dropped the same way.
+- Player ids in a broadcast are typed by the organiser, and `import` copies the opponent's one into `oppFideId`.
+  A LiveChessCloud `fideid` can hold a national id instead: check `oppFideId` after a broadcast import like any
+  unconfirmed id (section 4), and remove it if it is not the opponent's FIDE id.
+

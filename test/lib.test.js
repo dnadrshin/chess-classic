@@ -116,6 +116,28 @@ test("lccToPgn builds a PGN with clocks that the importer reads", () => {
   assert.deepStrictEqual(r.game.clocks, [5410, 5395, 5380]);
 });
 
+test("lccToPgn: missing remaining time and a clock reset after the game give no [%clk]", () => {
+  const text = bc.lccToPgn({
+    t: { name: "Summer Open 2026" }, round: 1, board: 1,
+    day: { date: "2026-06-16", pairings: [{ white: { fname: "Jane", lname: "Doe" }, black: { lname: "Roe" }, result: "1-0" }] },
+    game: { moves: ["e4 3310+5", "e5 +286", "Nf3 3300+20", "Nc6 3290+30", "Bb5 3400+1"] },
+  });
+  assert.deepStrictEqual(imp.fromPgn(text, {}, cfg).game.clocks, [3310, null, 3300, 3290, null]);
+});
+
+test("a PGN with clocks adds them to the same game already in the database", () => {
+  const bare = PGN.replace(/\{\[%clk [^\]]*\]\}/g, "");
+  const first = imp.addPgnText([], bare, {}, 1, cfg);
+  assert.strictEqual(first.added.length, 1);
+  assert.ok(!first.added[0].clocks);
+  const games = first.added;
+  const again = imp.addPgnText(games, PGN, {}, 2, cfg);
+  assert.strictEqual(again.added.length, 0);
+  assert.strictEqual(again.clocked.length, 1);
+  assert.deepStrictEqual(games[0].clocks.slice(0, 2), [5410, 5370]);
+  assert.strictEqual(imp.addPgnText(games, PGN, {}, 2, cfg).clocked.length, 0); // already has clocks: untouched
+});
+
 test("casual and Rated \"false\" games become rated: false", () => {
   const casual = PGN.replace('[Event "Spring Open"]', '[Event "Casual Rapid game"]');
   assert.strictEqual(imp.fromPgn(casual, {}, cfg).game.rated, false);

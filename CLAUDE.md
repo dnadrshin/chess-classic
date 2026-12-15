@@ -60,6 +60,8 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
 1. `npm run add -- <pgn>` (or `--manual` if there are no moves). If the event was broadcast, prefer
    `npm run import -- --broadcast <lichess link>` or `--lcc <livechesscloud link>`: those PGNs carry clocks. If the player's side is not detected, add the
    spelling to `player.pgnNames` in config.json or pass `--color`.
+   Clocks for a game that is already there: import the broadcast anyway — a game with the same moves and no clocks
+   gets them in place. Where to look for old broadcasts and what they miss: `docs/adding-games.md`, "Clock times".
 2. Check and complete the record following **`docs/adding-games.md`**: colour/result against official pairings,
    event name with season, time control from the organiser, ratings from the list in force on the game's month
    (same scale for `myRating` and `opp`), opponent IDs only when the identity is confirmed.

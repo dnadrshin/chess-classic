@@ -44,9 +44,10 @@ if (!file) { console.error("usage: npm run add -- <file.pgn | -> [--event ...]  
 const text = file === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(file, "utf8");
 const opts = { color: a.color, type: a.type, event: a.event, round: num(a.round), fmt: a.fmt, result: a.result,
   oppFide: num(a.oppFide), source: a.source, rated: a.unrated ? false : undefined };
-const { added, skipped } = addPgnText(games, text, opts, store.nextId(games));
+const { added, skipped, clocked } = addPgnText(games, text, opts, store.nextId(games));
 for (const s of skipped) console.log("  skip: " + s);
-if (!added.length) { console.log("nothing added"); process.exit(0); }
+if (!added.length && !clocked.length) { console.log("nothing added"); process.exit(0); }
 store.saveGames(games.concat(added));
+if (!added.length) { console.log(`\nclocks added to ${clocked.length} game(s); nothing new.`); process.exit(0); }
 for (const g of added) console.log(`added #${g.id}: ${g.date} ${g.type} ${g.fmt || ""} ${g.color} ${g.result} vs ${g.oppName || "?"}${g.opp ? ` (${g.opp})` : ""}`);
 console.log(`\n${added.length} game(s) added. Next: npm run analyze`);

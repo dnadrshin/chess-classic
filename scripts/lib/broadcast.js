@@ -48,10 +48,14 @@ function lccToPgn({ t, round, day, board, game }) {
   if (pair.white && pair.white.fideid) h.push(["WhiteFideId", pair.white.fideid]);
   if (pair.black && pair.black.fideid) h.push(["BlackFideId", pair.black.fideid]);
   if (t.timecontrol && typeof t.timecontrol === "string") h.push(["TimeControl", t.timecontrol]);
-  const parts = [];
-  (game.moves || []).forEach((m, i) => {
+  // "SAN remaining+spent"; "+286" = remaining missing (only the time spent) → no [%clk] for that move, not 0.
+  // The last move sometimes carries a clock reset after the game (3310 after 21) → dropped.
+  const parts = [], last = [null, null], moves = game.moves || [];
+  moves.forEach((m, i) => {
     const [san, time] = String(m).split(" ");
-    const rem = time && /^\d+/.test(time) ? parseInt(time, 10) : null;
+    let rem = time && /^\d+/.test(time) ? parseInt(time, 10) : null;
+    if (rem != null && i === moves.length - 1 && last[i % 2] != null && rem > last[i % 2] + 60) rem = null;
+    if (rem != null) last[i % 2] = rem;
     parts.push((i % 2 === 0 ? `${i / 2 + 1}. ` : "") + san + (rem != null ? ` {[%clk ${clk(rem)}]}` : ""));
   });
   return h.map(([k, v]) => `[${k} "${q(v)}"]`).join("\n") + "\n\n" + parts.join(" ") + (parts.length ? " " : "") + result;
