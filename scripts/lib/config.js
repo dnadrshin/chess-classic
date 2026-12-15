@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const DEFAULTS = {
   player: { name: "Player", shortName: "", pgnNames: [], fideId: null, nationalId: null, chesscom: "", lichess: "" },
   site: { title: "All Games", subtitle: "" },
-  nationalRating: { label: "", profileUrl: "" },
+  nationalRating: { label: "", profileUrl: "", searchUrl: "" },
   summaryLang: "en",
   stockfish: { path: "stockfish", depth: 18, threads: 4, hashMb: 256 },
 };

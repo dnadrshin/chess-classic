@@ -42,6 +42,7 @@ Then edit `config.json`:
 | `player.fideId`, `player.nationalId` | profile links in the site header |
 | `player.chesscom`, `player.lichess` | usernames for `npm run import` |
 | `nationalRating.label`, `.profileUrl` | national rating federation, e.g. `"ECF"` and `"https://…/players/{id}"` (`{id}` is replaced) |
+| `nationalRating.searchUrl` | where to look up national ratings by name (`{name}` is replaced) — used when checking new games |
 | `summaryLang` | language of game summaries: `"en"` or `"ru"` |
 | `stockfish.depth` | analysis depth (18 ≈ 5–10 s per game; 22 is more precise and several times slower) |
 
@@ -76,6 +77,11 @@ npm run build                        # regenerate site/games.js and site/config.
 
 Every command that changes data regenerates the site files, so after `add` / `analyze` / `game` you only need to
 commit and push.
+
+### Adding games properly
+
+PGN headers are often incomplete or wrong. [docs/adding-games.md](docs/adding-games.md) is a checklist: ratings
+on the month of the game, one rating scale, event names with the season, confirming opponent identity.
 
 ### What the numbers mean
 
@@ -112,7 +118,7 @@ Any static host works (Netlify, Cloudflare Pages, your own server): only `site/`
 
 | command | what it does |
 |---|---|
-| `/add-game <file or PGN>` | add, fill in missing ratings/round, analyse |
+| `/add-game <file or PGN>` | add, check ratings/event/opponent against `docs/adding-games.md`, analyse |
 | `/analyze-new` | analyse new games, write reviews to `analysis/`, update training priorities |
 | `/review-game <id>` | in-depth review of one game |
 | `/stats` | statistics report with careful conclusions |

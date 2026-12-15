@@ -14,7 +14,8 @@
   },
   "nationalRating": {
     "label": "",
-    "profileUrl": ""
+    "profileUrl": "",
+    "searchUrl": ""
   },
   "summaryLang": "en",
   "stockfish": {

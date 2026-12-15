@@ -54,7 +54,10 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
 
 1. `npm run add -- <pgn>` (or `--manual` if there are no moves). If the player's side is not detected, add the
    spelling to `player.pgnNames` in config.json or pass `--color`.
-2. Fill what the PGN lacks: `npm run game -- ID myRating=… opp=… event="…" round=…`.
+2. Check and complete the record following **`docs/adding-games.md`**: colour/result against official pairings,
+   event name with season, time control from the organiser, ratings from the list in force on the game's month
+   (same scale for `myRating` and `opp`), opponent IDs only when the identity is confirmed.
+   Set values with `npm run game -- ID key=value`. What can't be confirmed stays empty — ask the user.
 3. `npm run analyze`.
 4. Review each new game in `analysis/analysis.md` (create it from `analysis/templates/analysis.md` if missing), using the evals and key moments from the record.
 5. Update `analysis/recommendations.md` (from `analysis/templates/` if missing; max 5 items, one page).
@@ -67,4 +70,5 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
 - `summary` is a dry, factual text (opening, key moments with evals, endgame type). Do not add judgements.
 - Do not invent missing data (ratings, rounds, opponents): leave the field out and ask.
 - Outgoing requests (chess.com, lichess, FIDE) must not carry personal data: neutral User-Agent `chess-games-site/1.0`.
+- National rating lookups: `nationalRating.searchUrl` / `profileUrl` in config.json point to the federation's database.
 - ratings.fide.com rate-limits: at least 2.5 s between requests, one at a time.
