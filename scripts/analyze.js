@@ -21,6 +21,10 @@ const ev = require("./lib/evaluate");
 const a = parse(process.argv.slice(2), ["all", "summary-only"]);
 const cfg = loadConfig();
 const depth = num(a.depth) || cfg.stockfish.depth;
+if (store.usingDemo()) {
+  console.error("Only the demo games are here (data/demo-games.json), and they are already analysed. Add your own first: npm run add -- <file.pgn>");
+  process.exit(1);
+}
 const games = store.loadGames();
 
 let targets;

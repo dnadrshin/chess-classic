@@ -27,6 +27,10 @@ if (!argv.length || argv[0] === "list") {
 
 const g = store.findGame(games, argv[0]);
 const sets = argv.slice(1);
+if (sets.length && store.usingDemo()) {
+  console.error("These are the demo games (data/demo-games.json) — add your own first: npm run add -- <file.pgn>");
+  process.exit(1);
+}
 
 if (sets.includes("--delete")) {
   games.splice(games.indexOf(g), 1);

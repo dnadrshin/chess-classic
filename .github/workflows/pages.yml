@@ -1,4 +1,4 @@
-# Publishes the site/ folder to GitHub Pages on every push to main.
+# Builds site/games.js + site/config.js and publishes the site/ folder to GitHub Pages on every push to main.
 # One-time setup: GitHub → Settings → Pages → Source: "GitHub Actions".
 name: Deploy site
 on:
@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # site/games.js and site/config.js are not in git: build them from data/games.json and config.json
+      # (or the demo data and config.example.json). Plain Node, no npm install needed.
+      - run: node scripts/tools.js build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

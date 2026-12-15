@@ -3,14 +3,13 @@
 //
 //   node scripts/tools.js build                regenerate site/games.js and site/config.js
 //   node scripts/tools.js check                validate data/games.json
-//   node scripts/tools.js serve [port]         local preview at http://localhost:8080
+//   node scripts/tools.js serve [port]         build, then local preview at http://localhost:8080
 //   node scripts/tools.js init "Ivan Petrov" [--clear-demo]   create config.json for your player
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
 const store = require("./lib/store");
 const { ROOT } = require("./lib/config");
-const { parseMoves } = require("./lib/pgn");
 
 const [cmd, ...rest] = process.argv.slice(2);
 
@@ -18,7 +17,9 @@ if (cmd === "build") {
   store.buildSite();
   console.log("site/games.js and site/config.js rebuilt");
 } else if (cmd === "check") {
+  const { parseMoves } = require("./lib/pgn");   // needs chess.js; build does not (the Pages workflow runs build without npm install)
   const games = store.loadGames();
+  if (store.usingDemo()) console.log("(no data/games.json yet — checking the demo games)");
   let problems = 0;
   const ids = new Set();
   const warn = (g, msg) => { problems++; console.log(`#${g.id ?? "?"} ${g.date || ""}: ${msg}`); };
@@ -39,6 +40,7 @@ if (cmd === "build") {
   console.log(problems ? `\n${problems} problem(s) in ${games.length} games` : `OK: ${games.length} games`);
   process.exitCode = problems ? 1 : 0;
 } else if (cmd === "serve") {
+  store.buildSite();   // site/games.js and site/config.js are not in git: build them from the current data first
   const port = +rest[0] || 8080;
   const dir = path.join(ROOT, "site");
   const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
@@ -69,7 +71,7 @@ if (cmd === "build") {
   console.log(`config.json created for ${name}. Edit it to add FIDE id, national rating link, chess.com/lichess usernames.`);
   if (rest.includes("--clear-demo")) {
     store.saveGames([]);
-    console.log("demo games removed (data/games.json is empty)");
+    console.log("data/games.json created (empty): the demo games are no longer shown");
   } else store.buildSite();
 } else {
   console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n"));

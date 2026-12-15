@@ -18,7 +18,7 @@ const store = require("./lib/store");
 const { addPgnText, typeFromFmt } = require("./lib/importer");
 
 const a = parse(process.argv.slice(2), ["manual", "unrated"]);
-const games = store.loadGames();
+const games = store.loadGames({ forWrite: true });
 
 if (a.manual) {
   for (const k of ["date", "color", "result"]) if (!a[k]) { console.error(`--${k} is required for --manual`); process.exit(1); }

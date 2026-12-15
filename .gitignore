@@ -4,3 +4,6 @@ node_modules/
 analysis/*
 !analysis/README.md
 !analysis/templates/
+# Generated from data/games.json and config.json by `npm run build`; the Pages workflow builds them on deploy.
+site/games.js
+site/config.js

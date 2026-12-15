@@ -103,7 +103,7 @@ async function lcc(input) {
     const list = a.broadcast ? await broadcast(a.broadcast) : await lcc(a.lcc);
     source = a.broadcast ? "lichess broadcast" : "livechesscloud";
     if (!list.length) { console.log(`${source}: no games of ${cfg.player.name} found (names tried: ${cfg.player.pgnNames.join("; ")})`); return; }
-    const games = store.loadGames();
+    const games = store.loadGames({ forWrite: true });
     const opts = { source, fmt: a.fmt, type: a.type, event: a.event };
     const { added, skipped } = addPgnText(games, list.join("\n\n"), opts, store.nextId(games));
     for (const s of skipped.filter(s => !s.endsWith("already in the database"))) console.log("  skip: " + s);
@@ -129,7 +129,7 @@ async function lcc(input) {
     if (!a.type && base && base < 180) return false;                       // bullet
     return !a.type || a.type === t;
   });
-  const games = store.loadGames();
+  const games = store.loadGames({ forWrite: true });
   const { added, skipped } = addPgnText(games, wanted.join("\n\n"), { source }, store.nextId(games));
   for (const s of skipped.filter(s => !s.endsWith("already in the database"))) console.log("  skip: " + s);
   const dup = skipped.filter(s => s.endsWith("already in the database")).length;
