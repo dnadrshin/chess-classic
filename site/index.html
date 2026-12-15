@@ -217,6 +217,8 @@
   }
 
   .expand-btn:hover { border-color: var(--accent); color: var(--text); }
+  .expand-btn { display: inline-flex; align-items: center; gap: 4px; }
+  .clock-icon { width: 12px; height: 12px; flex-shrink: 0; }
 
   .no-moves {
     font-size: 11px;
@@ -419,6 +421,30 @@
   .eval-graph-wrap { display: none; }
   .eval-graph-wrap.visible { display: block; }
 
+  /* Clock panel: time left for both sides, same x-axis as the eval graph */
+  .clock-wrap { display: none; }
+  .clock-wrap.visible { display: block; }
+  .clock-graph {
+    width: 100%;
+    height: 64px;
+    border-radius: 4px;
+    overflow: hidden;
+    display: block;
+    cursor: crosshair;
+  }
+  .clock-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-legend b { color: var(--text); font-weight: 600; font-family: 'Courier New', monospace; }
+  .clock-legend .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .clock-legend .low { color: var(--loss); }
+
   .notation-moves {
     font-family: 'Courier New', monospace;
     font-size: 13px;
@@ -520,6 +546,7 @@
 
     /* Shorter graph, compact notation */
     .eval-graph     { height: 70px; }
+    .clock-graph    { height: 48px; }
     .notation-moves { max-height: 160px; }
 
     /* Nav row: wrap on very small screens */
@@ -674,6 +701,51 @@ function updateEval(viewerEl, cp, flipped) {
 }
 
 // ── Sparkline ─────────────────────────────────────────
+// ── Clock ─────────────────────────────────────────────
+// g.clocks[i] = seconds left for the side that made half-move i (from PGN [%clk]); null where unknown.
+// Returns time left for White and Black at every position 0..plies (index = half-moves played).
+function clockSeries(g, plies) {
+  if (!Array.isArray(g.clocks) || !g.clocks.some(x => x != null)) return null;
+  const m = (g.fmt || '').match(/^(\d+(?:\.\d+)?)\+/);
+  const base = m ? Math.round(+m[1] * 60) : null;
+  const w = [base], b = [base];
+  for (let i = 0; i < plies; i++) {
+    const t = g.clocks[i] ?? null;
+    w.push(i % 2 === 0 && t != null ? t : w[i]);
+    b.push(i % 2 === 1 && t != null ? t : b[i]);
+  }
+  // Without a known base, start each line at its first recorded value
+  const fill = a => { const first = a.find(x => x != null); return a.map(x => x ?? first); };
+  return { w: fill(w), b: fill(b) };
+}
+
+function fmtClock(sec) {
+  if (sec == null) return '—';
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), mnt = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? h + ':' + String(mnt).padStart(2, '0') : mnt) + ':' + String(s).padStart(2, '0');
+}
+
+function updateClockGraph(svgEl, series, idx) {
+  const bbox = svgEl.getBoundingClientRect();
+  const W = Math.round(bbox.width) || 400, H = Math.round(bbox.height) || 64;
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const n = series.w.length;
+  const max = Math.max(...series.w, ...series.b, 1);
+  const x = i => (n <= 1 ? 0 : (i / (n - 1)) * W);
+  const y = t => H - 3 - (t / max) * (H - 6);
+  // Step lines: the clock only changes when that side moves
+  const path = a => a.map((t, i) => (i === 0 ? `M0,${y(t).toFixed(1)}` : `H${x(i).toFixed(1)}V${y(t).toFixed(1)}`)).join('');
+  const five = 300 < max ? `<line x1="0" y1="${y(300).toFixed(1)}" x2="${W}" y2="${y(300).toFixed(1)}" stroke="var(--loss)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>` : '';
+  const cx = x(idx).toFixed(1);
+  svgEl.innerHTML = `
+    <rect width="${W}" height="${H}" fill="#0c0c18"/>
+    ${five}
+    <path d="${path(series.w)}" fill="none" stroke="#e8e8e8" stroke-width="1.5"/>
+    <path d="${path(series.b)}" fill="none" stroke="#b58863" stroke-width="1.5"/>
+    <line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="#e94560" stroke-width="1.5" opacity="0.9"/>`;
+}
+
 function updateSparkline(svgEl, evals, evalIdx) {
   // Use real pixel dimensions so circles aren't distorted
   const bbox = svgEl.getBoundingClientRect();
@@ -852,6 +924,7 @@ function initViewer(viewerEl, g) {
 
   const flipped  = g.color === 'black';
   const evals    = Array.isArray(g.evals) && g.evals.length === fens.length ? g.evals : null;
+  const clocks   = clockSeries(g, history.length);
   let cur = -1;
 
   const boardEl   = viewerEl.querySelector('.viewer-board');
@@ -867,6 +940,19 @@ function initViewer(viewerEl, g) {
   } else {
     viewerEl.querySelector('.eval-bar-wrap').style.display = 'none';
   }
+
+  const clockWrap = viewerEl.querySelector('.clock-wrap');
+  const clockSvg  = viewerEl.querySelector('.clock-graph');
+  const clockLeg  = viewerEl.querySelector('.clock-legend');
+  if (clocks) {
+    clockWrap.classList.add('visible');
+    clockSvg.addEventListener('click', e => {
+      const rect = clockSvg.getBoundingClientRect();
+      const idx = Math.round((e.clientX - rect.left) / rect.width * history.length) - 1;
+      goto(Math.max(-1, Math.min(history.length - 1, idx)));
+    });
+  }
+  const sideName = side => (g.color === side ? (CFG.player.shortName || CFG.player.name) : (g.oppName || 'Opponent'));
 
   // Build notation
   let html = '';
@@ -904,6 +990,20 @@ function initViewer(viewerEl, g) {
       const cp = evals[cur + 1];
       updateEval(viewerEl, cp, flipped);
       updateSparkline(svgEl, evals, cur + 1);
+    }
+    if (clocks) {
+      const k = cur + 1;
+      updateClockGraph(clockSvg, clocks, k);
+      const side = cur >= 0 ? (cur % 2 === 0 ? 'w' : 'b') : null;
+      const spent = side && clocks[side][k] != null && clocks[side][k - 1] != null
+        ? clocks[side][k - 1] - clocks[side][k] + ((g.fmt || '').match(/^[\d.]+\+(\d+)/) || [0, 0])[1] * 1
+        : null;
+      const cell = (s, sw) => {
+        const t = clocks[s][k];
+        return `<span><span class="sw" style="background:${sw}"></span>${esc(sideName(s === 'w' ? 'white' : 'black'))} <b class="${t != null && t < 300 ? 'low' : ''}">${fmtClock(t)}</b></span>`;
+      };
+      clockLeg.innerHTML = cell('w', '#e8e8e8') + cell('b', '#b58863') +
+        (spent != null ? `<span>this move <b>${fmtClock(Math.max(0, spent))}</b></span>` : '');
     }
     updateFenButtons(fens[cur + 1]);
   }
@@ -1038,8 +1138,12 @@ function renderRows(list) {
       ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${eventText}</div>`
       : '';
 
+    const hasClock = Array.isArray(g.clocks) && g.clocks.some(x => x != null);
+    const clockIcon = hasClock
+      ? '<svg class="clock-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+      : '';
     const movesBtn = g.moves
-      ? `<button class="expand-btn" data-idx="${i}">moves</button>`
+      ? `<button class="expand-btn${hasClock ? ' has-clock' : ''}" data-idx="${i}"${hasClock ? ' title="Moves with clock times"' : ''}>${clockIcon}<span class="lbl">moves</span></button>`
       : `<span class="no-moves">no record</span>`;
 
     const tr = document.createElement('tr');
@@ -1088,6 +1192,10 @@ function renderRows(list) {
             <div class="eval-graph-wrap">
               <svg class="eval-graph"></svg>
             </div>
+            <div class="clock-wrap">
+              <svg class="clock-graph" aria-label="Time left on the clock"></svg>
+              <div class="clock-legend"></div>
+            </div>
             <div class="notation-moves"></div>
           </div>
         </div>
@@ -1113,7 +1221,7 @@ tbody.addEventListener('click', e => {
   if (!next || !next.classList.contains('moves-row')) return;
 
   const open = next.classList.toggle('open');
-  btn.textContent = open ? 'hide' : 'moves';
+  btn.querySelector('.lbl').textContent = open ? 'hide' : 'moves';
 
   if (open && !next.dataset.initialized) {
     const idx = +btn.dataset.idx;
