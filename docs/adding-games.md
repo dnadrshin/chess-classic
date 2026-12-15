@@ -47,7 +47,7 @@ Where to look:
 |---|---|
 | FIDE rating, history, federation, birth year | `https://ratings.fide.com/profile/<FIDE ID>` (rating history and per-period calculations are on the profile) |
 | FIDE ID by name | search on `https://ratings.fide.com` |
-| National rating | your federation's rating database — set `nationalRating.searchUrl` and `profileUrl` in `config.json` |
+| National rating | your federation's rating database — set `nationalRating.searchUrl` and `profileUrl` in `config.json`. Country guides: [Netherlands (KNSB)](ratings-netherlands.md) |
 | Event, pairings, time control | organiser's website, chess-results.com, the federation's league site |
 
 ratings.fide.com blocks clients that send many requests in a row: if you script anything against it, wait at least

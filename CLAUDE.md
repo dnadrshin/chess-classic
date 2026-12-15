@@ -71,4 +71,6 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
 - Do not invent missing data (ratings, rounds, opponents): leave the field out and ask.
 - Outgoing requests (chess.com, lichess, FIDE) must not carry personal data: neutral User-Agent `chess-games-site/1.0`.
 - National rating lookups: `nationalRating.searchUrl` / `profileUrl` in config.json point to the federation's database.
+  Country guides in `docs/ratings-<country>.md` (Netherlands: `docs/ratings-netherlands.md`) — read the one matching
+  `nationalRating.label` before filling ratings.
 - ratings.fide.com rate-limits: at least 2.5 s between requests, one at a time.

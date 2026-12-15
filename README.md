@@ -82,6 +82,7 @@ commit and push.
 
 PGN headers are often incomplete or wrong. [docs/adding-games.md](docs/adding-games.md) is a checklist: ratings
 on the month of the game, one rating scale, event names with the season, confirming opponent identity.
+Country guides for national ratings: [Netherlands (KNSB)](docs/ratings-netherlands.md).
 
 ### What the numbers mean
 

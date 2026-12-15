@@ -12,7 +12,8 @@ Add the game(s) given here: $ARGUMENTS
    - event name with season/year, round, time control from the organiser;
    - the player's and the opponent's ratings from the list in force on the game's month, same scale for
      `myRating` and `opp`, FIDE separately in `myFide` / `oppFide`
-     (FIDE: ratings.fide.com profile; national: `nationalRating.searchUrl` from config.json);
+     (FIDE: ratings.fide.com profile; national: `nationalRating.searchUrl` from config.json and the country guide
+     `docs/ratings-<country>.md`, e.g. `docs/ratings-netherlands.md` for KNSB);
    - opponent name `Last, First`; `oppFideId` / `oppNationalId` only when the rating on that month confirms the person.
    Set values with `npm run game -- ID key=value`. Never invent values: what can't be confirmed stays empty —
    list it for the user. Space requests to ratings.fide.com at least 2.5 s apart.
