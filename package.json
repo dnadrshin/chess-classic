@@ -1,5 +1,5 @@
 {
-  "name": "chess-games-site",
+  "name": "chess-classic",
   "version": "1.0.0",
   "private": true,
   "description": "Static website with a chess player's games + scripts to add them from PGN and analyse them with Stockfish",
@@ -29,6 +29,14 @@
     "pgn",
     "stockfish",
     "static-site",
-    "junior-chess"
-  ]
+    "chess-analysis"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dnadrshin/chess-classic.git"
+  },
+  "homepage": "https://dnadrshin.github.io/chess-classic/",
+  "bugs": {
+    "url": "https://github.com/dnadrshin/chess-classic/issues"
+  }
 }

@@ -1,8 +1,8 @@
-# chess-games-site
+# chess-classic
 
-A static website with all of a (junior) chess player's games, plus command-line scripts to add games from PGN,
-analyse them with Stockfish and get statistics. Built by a chess parent to follow a child's progress;
-works for any player.
+A static website with all of a chess player's games, plus command-line scripts to add games from PGN,
+analyse them with Stockfish and get statistics. Use it for your own games, or to follow someone else's —
+a student, a family member, a club teammate.
 
 **The site:** a sortable, filterable table of games (type, result, colour) with score and accuracy for both sides.
 Each game opens a board with move navigation, an evaluation bar and graph, a short factual summary
@@ -13,7 +13,7 @@ No build step, no framework — plain HTML + JS, hostable anywhere (GitHub Pages
 editing, statistics (score vs rating expectation, colours, time controls, openings, quality by game phase,
 clock usage), and a data checker.
 
-The repository ships with demo data (3 games + 1 without moves) so you can see it working right away.
+The repository ships with demo data (3 games + 1 without moves) so you can see it working right away — live demo: https://dnadrshin.github.io/chess-classic/
 
 ## Requirements
 
@@ -100,10 +100,11 @@ Any static host works (Netlify, Cloudflare Pages, your own server): only `site/`
 ## Privacy: what gets published
 
 - **Everything in `data/games.json` is published** (it becomes `site/games.js`). Keep it to facts about the games.
-- Reviews, training plans and notes about the child or opponents belong in `analysis/`. That folder is
+- Reviews, training plans and notes about the player or opponents belong in `analysis/`. That folder is
   **git-ignored** (except its README and templates), so private notes don't end up in a public fork.
-- Remember that the PGN of a child's games plus name and rating IDs is personal data — consider whether the
-  site should be public, and whether opponents (often minors too) should be listed by full name.
+- Games together with names and rating IDs are personal data — yours and your opponents'. Consider whether the
+  site should be public and whether opponents should be listed by full name (especially if the games are a
+  minor's, or the opponents are).
 
 ## Using it with Claude Code
 

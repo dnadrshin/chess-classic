@@ -1,6 +1,6 @@
 # Chess games site — instructions for Claude
 
-A static website with one junior player's games plus Node scripts to add and analyse them with Stockfish.
+A static website with one chess player's games plus Node scripts to add and analyse them with Stockfish.
 The player is configured in `config.json` (falls back to `config.example.json` — the demo).
 
 ## Layout
@@ -62,7 +62,7 @@ Edit games with `npm run game -- ID key=value` or directly in `data/games.json`,
 
 ## Rules
 
-- `data/games.json` is public. No private comments, plans, health/school info, or opinions about the child or opponents
+- `data/games.json` is public. No private comments, plans, personal info, or opinions about the player or opponents
   there — those go to `analysis/`.
 - `summary` is a dry, factual text (opening, key moments with evals, endgame type). Do not add judgements.
 - Do not invent missing data (ratings, rounds, opponents): leave the field out and ask.
