@@ -1,14 +1,21 @@
 // Minimal Stockfish UCI wrapper.
-const { spawn, execSync } = require("child_process");
+const { spawn } = require("child_process");
 const fs = require("fs");
+const path = require("path");
 
+// Finds the engine without a shell: an explicit path, then PATH, then common install locations.
 function resolvePath(p) {
-  if (p.includes("/") && fs.existsSync(p)) return p;
-  for (const c of [p, "/opt/homebrew/bin/stockfish", "/usr/local/bin/stockfish", "/usr/games/stockfish", "/usr/bin/stockfish"]) {
-    try {
-      if (c.includes("/")) { if (fs.existsSync(c)) return c; continue; }
-      return execSync(`command -v ${c}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
-    } catch (e) { /* next */ }
+  const isFile = f => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
+  if (/[\\/]/.test(p)) { if (isFile(p)) return p; }
+  else {
+    const exts = process.platform === "win32" ? ["", ".exe"] : [""];
+    for (const dir of (process.env.PATH || "").split(path.delimiter)) for (const ext of exts) {
+      const f = path.join(dir, p + ext);
+      if (dir && isFile(f)) return f;
+    }
+  }
+  for (const c of ["/opt/homebrew/bin/stockfish", "/usr/local/bin/stockfish", "/usr/games/stockfish", "/usr/bin/stockfish"]) {
+    if (isFile(c)) return c;
   }
   throw new Error("Stockfish not found. Install it (macOS: brew install stockfish; Ubuntu: apt install stockfish) " +
     "or set stockfish.path in config.json / STOCKFISH_PATH.");

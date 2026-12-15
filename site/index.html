@@ -616,6 +616,9 @@
 const CFG = window.SITE_CONFIG || { player: { name: 'Player', shortName: 'Player' }, site: {}, nationalRating: {} };
 const games = window.GAMES || [];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Only http(s) links are rendered — a PGN or config could otherwise carry a javascript: URL.
+const safeUrl = u => (/^https?:\/\//i.test(String(u || '')) ? esc(u) : null);
+const oneOf = (v, allowed, def) => (allowed.includes(v) ? v : def);
 (function header() {
   const title = CFG.site.title || CFG.player.name;
   document.title = title;
@@ -624,7 +627,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
   const sub = [CFG.site.subtitle, last ? 'Last game: ' + last : ''].filter(Boolean).join(' · ');
   const links = [];
   if (CFG.player.fideId) links.push(`<a class="profile-link" href="https://ratings.fide.com/profile/${encodeURIComponent(CFG.player.fideId)}" target="_blank" rel="noopener">FIDE ↗</a>`);
-  if (CFG.player.nationalId && CFG.nationalRating.profileUrl) links.push(`<a class="profile-link" href="${esc(CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(CFG.player.nationalId)))}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'National')} ↗</a>`);
+  if (CFG.player.nationalId && safeUrl(CFG.nationalRating.profileUrl)) links.push(`<a class="profile-link" href="${safeUrl(CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(CFG.player.nationalId)))}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'National')} ↗</a>`);
   document.getElementById('site-subtitle').innerHTML = esc(sub) + (links.length ? ' ' + links.join(' ') : '');
 })();
 
@@ -988,38 +991,38 @@ function typeLabel(t) {
 function oppLinks(g) {
   const parts = [];
   if (g.oppFideId != null) {
-    const t = g.oppFide != null && g.oppFide !== g.opp ? `${g.oppFide} FIDE` : 'FIDE';
+    const t = g.oppFide != null && g.oppFide !== g.opp ? `${esc(g.oppFide)} FIDE` : 'FIDE';
     parts.push(`<a class="profile-link" href="https://ratings.fide.com/profile/${encodeURIComponent(g.oppFideId)}" target="_blank" rel="noopener" title="FIDE profile">${t} ↗</a>`);
   } else if (g.oppFide != null && g.oppFide !== g.opp) {
-    parts.push(`<span class="profile-note">${g.oppFide} FIDE</span>`);
+    parts.push(`<span class="profile-note">${esc(g.oppFide)} FIDE</span>`);
   }
-  if (g.oppNationalId != null && CFG.nationalRating.profileUrl) {
-    const url = CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(g.oppNationalId));
-    parts.push(`<a class="profile-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'profile')} ↗</a>`);
+  if (g.oppNationalId != null && safeUrl(CFG.nationalRating.profileUrl)) {
+    const url = safeUrl(CFG.nationalRating.profileUrl.replace('{id}', encodeURIComponent(g.oppNationalId)));
+    parts.push(`<a class="profile-link" href="${url}" target="_blank" rel="noopener">${esc(CFG.nationalRating.label || 'profile')} ↗</a>`);
   }
-  if (g.url) parts.push(`<a class="profile-link" href="${esc(g.url)}" target="_blank" rel="noopener" title="Original game">game ↗</a>`);
+  if (safeUrl(g.url)) parts.push(`<a class="profile-link" href="${safeUrl(g.url)}" target="_blank" rel="noopener" title="Original game">game ↗</a>`);
   return parts.length ? ` ${parts.join(' ')}` : '';
 }
 
 function oppLabel(g) {
   const r = g.opp ?? g.oppFide;
-  if (r != null && g.oppName) return `${r} (${esc(g.oppName)})`;
-  return r != null ? String(r) : esc(g.oppName || '—');
+  if (r != null && g.oppName) return `${esc(r)} (${esc(g.oppName)})`;
+  return r != null ? esc(r) : esc(g.oppName || '—');
 }
 
 // The player's own rating at the time of the game — second line under the opponent
 function myRating(g) {
   const parts = [];
   const nat = CFG.nationalRating.label;
-  if (g.myRating != null) parts.push(`${g.myRating}${nat ? ' ' + esc(nat) : ''}`);
-  if (g.myFide != null && g.myFide !== g.myRating) parts.push(`${g.myFide} FIDE`);
+  if (g.myRating != null) parts.push(`${esc(g.myRating)}${nat ? ' ' + esc(nat) : ''}`);
+  if (g.myFide != null && g.myFide !== g.myRating) parts.push(`${esc(g.myFide)} FIDE`);
   if (!parts.length) return '';
   return `<div style="font-size:11px;font-weight:400;color:var(--text-muted);margin-top:2px">${esc(CFG.player.shortName || CFG.player.name)}: ${parts.join(' / ')}</div>`;
 }
 
 function accText(g) {
   if (g.acc == null) return '—';
-  return `${g.acc}%` + (g.oppAcc != null ? ` <span style="color:var(--text-muted);font-size:11px">(opp. ${g.oppAcc}%)</span>` : '');
+  return `${esc(g.acc)}%` + (g.oppAcc != null ? ` <span style="color:var(--text-muted);font-size:11px">(opp. ${esc(g.oppAcc)}%)</span>` : '');
 }
 
 function renderRows(list) {
@@ -1028,7 +1031,7 @@ function renderRows(list) {
     const colorIcon  = g.color === 'white' ? '♔' : '♚';
     const colorTitle = g.color === 'white' ? 'White' : 'Black';
     const typeBadge  = g.type !== 'classic'
-      ? `<span class="type-badge ${g.type}">${typeLabel(g.type)}</span> `
+      ? `<span class="type-badge ${oneOf(g.type, ['rapid', 'blitz', 'simul'], '')}">${esc(typeLabel(g.type))}</span> `
       : '';
     const eventText = esc(g.event ? g.event + (g.round != null ? `, R${g.round}` : '') : '');
     const tournamentLabel = eventText
@@ -1044,8 +1047,8 @@ function renderRows(list) {
     tr.dataset.color  = g.color;
     tr.dataset.type   = g.type;
     tr.innerHTML = `
-      <td class="date-cell">${g.date}</td>
-      <td>${typeBadge}<span class="result-badge ${g.result}">${resultLabel(g.result)}</span>${tournamentLabel}</td>
+      <td class="date-cell">${esc(g.date)}</td>
+      <td>${typeBadge}<span class="result-badge ${oneOf(g.result, ['win', 'loss', 'draw'], '')}">${esc(resultLabel(g.result) || g.result)}</span>${tournamentLabel}</td>
       <td class="hide-mobile" title="${colorTitle}"><span class="color-badge">${colorIcon}</span> ${colorTitle}</td>
       <td class="rating-cell">${oppLabel(g)}${oppLinks(g)}${myRating(g)}</td>
       <td class="acc-cell ${accClass(g.acc)}">${accText(g)}</td>

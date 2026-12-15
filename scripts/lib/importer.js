@@ -67,7 +67,7 @@ function fromPgn(text, opts = {}, cfg = loadConfig()) {
     myRating: intOrNull(white ? h.WhiteElo : h.BlackElo),
     acc: null,
     source: opts.source || null,
-    url: /^https?:\/\//.test(site) ? site : (h.Link || null),
+    url: /^https?:\/\//.test(site) ? site : /^https?:\/\//.test(h.Link || "") ? h.Link : null,
     moves: sans.length ? pgn.sansToText(sans) : null,
   };
   if (h.WhiteFideId || h.BlackFideId) game.oppFideId = intOrNull(white ? h.BlackFideId : h.WhiteFideId);

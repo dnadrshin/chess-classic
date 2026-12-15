@@ -47,6 +47,7 @@ for (const s of sets) {
   if (i < 0) { console.error(`expected key=value, got "${s}"`); process.exit(1); }
   const k = s.slice(0, i), v = s.slice(i + 1);
   if (k === "id") { console.error("id cannot be changed"); process.exit(1); }
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(k) || ["__proto__", "constructor", "prototype"].includes(k)) { console.error(`bad field name "${k}"`); process.exit(1); }
   if (v === "null" || v === "") delete g[k];
   else if (/^-?\d+(\.\d+)?$/.test(v) && k !== "date") g[k] = +v;
   else if (v === "true" || v === "false") g[k] = v === "true";

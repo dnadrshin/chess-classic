@@ -42,7 +42,8 @@ if (cmd === "build") {
   const dir = path.join(ROOT, "site");
   const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
   http.createServer((req, res) => {
-    const p = decodeURIComponent(req.url.split("?")[0]);
+    let p;
+    try { p = decodeURIComponent(req.url.split("?")[0]); } catch (e) { res.writeHead(400); return res.end(); }
     const file = path.join(dir, p === "/" ? "index.html" : p);
     if (!file.startsWith(dir + path.sep)) { res.writeHead(403); return res.end(); }
     fs.readFile(file, (err, data) => {
@@ -50,7 +51,7 @@ if (cmd === "build") {
       res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
       res.end(data);
     });
-  }).listen(port, () => console.log(`http://localhost:${port}  (Ctrl+C to stop)`));
+  }).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}  (Ctrl+C to stop; only reachable from this computer)`));
 } else if (cmd === "init") {
   const name = rest.filter(x => !x.startsWith("--")).join(" ").trim();
   if (!name) { console.error('usage: npm run init -- "First Last" [--clear-demo]'); process.exit(1); }
